@@ -736,11 +736,18 @@ function Profile() {
                 className="flex w-full items-center justify-between px-3 py-3 text-left text-[11px] font-semibold uppercase tracking-wide text-[#3b2f25] transition hover:bg-[#e8ddd3]"
               >
                 <span>Tài khoản cá nhân</span>
-                <span
-                  className={`text-sm transition-transform ${accountMenuOpen ? "rotate-180" : ""}`}
+
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 320 512"
+                  className={`h-3.5 w-3.5 text-[#8c7a69] transition-transform duration-300 ${
+                    accountMenuOpen ? "rotate-180" : ""
+                  }`}
+                  fill="currentColor"
+                  aria-hidden="true"
                 >
-                  ⌄
-                </span>
+                  <path d="M140.3 376.8c12.6 10.2 31.1 9.5 42.8-2.2l128-128c9.2-9.2 11.9-22.9 6.9-34.9S301.4 192 288.5 192l-256 0c-12.9 0-24.6 7.8-29.6 19.8S.7 237.5 9.9 246.6l128 128 2.4 2.2z" />
+                </svg>
               </button>
 
               {accountMenuOpen && (
@@ -778,11 +785,18 @@ function Profile() {
                 className="flex w-full items-center justify-between px-3 py-3 text-left text-[11px] font-semibold uppercase tracking-wide text-[#3b2f25] transition hover:bg-[#e8ddd3]"
               >
                 <span>Đơn hàng & yêu thích</span>
-                <span
-                  className={`text-sm transition-transform ${ordersMenuOpen ? "rotate-180" : ""}`}
+
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 320 512"
+                  className={`h-3.5 w-3.5 text-[#8c7a69] transition-transform duration-300 ${
+                    ordersMenuOpen ? "rotate-180" : ""
+                  }`}
+                  fill="currentColor"
+                  aria-hidden="true"
                 >
-                  ⌄
-                </span>
+                  <path d="M140.3 376.8c12.6 10.2 31.1 9.5 42.8-2.2l128-128c9.2-9.2 11.9-22.9 6.9-34.9S301.4 192 288.5 192l-256 0c-12.9 0-24.6 7.8-29.6 19.8S.7 237.5 9.9 246.6l128 128 2.4 2.2z" />
+                </svg>
               </button>
 
               {ordersMenuOpen && (

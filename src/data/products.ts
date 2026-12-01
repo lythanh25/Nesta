@@ -94,6 +94,21 @@ export type ProductSize = {
   stock?: number;
 };
 
+// Nhóm chất liệu dùng chung cho bộ lọc sản phẩm.
+export const productMaterials = [
+  "Gỗ",
+  "Vải",
+  "Da",
+  "Kim loại",
+  "Kính",
+  "Nhựa",
+  "Đá",
+  "Gốm",
+  "Mây/tre",
+] as const;
+
+export type ProductMaterial = (typeof productMaterials)[number];
+
 export type Product = {
   id: number;
   name: string;
@@ -121,6 +136,10 @@ export type Product = {
   description: string;
   detailDescription?: string;
   specifications?: Record<string, string>;
+
+  // Có thể khai báo trực tiếp nhiều chất liệu; nếu bỏ trống,
+  // getProductMaterials sẽ suy ra từ specifications["Chất liệu"].
+  materials?: ProductMaterial[];
 
   sizes?: ProductSize[];
   model3D?: string;
@@ -1724,6 +1743,35 @@ export function getProductsByCategory(category: ProductCategory): Product[] {
 // Chuẩn hóa danh sách không gian cho cả dữ liệu mới (rooms) và cũ (spaces).
 export function getProductRooms(product: Product): ProductRoom[] {
   return product.rooms ?? [];
+}
+
+/**
+ * Trả về các nhóm chất liệu chuẩn hóa của sản phẩm.
+ * Ưu tiên materials được khai báo trực tiếp; dữ liệu sản phẩm cũ
+ * sẽ tự suy ra từ specifications["Chất liệu"] để không phải sửa
+ * hàng loạt mô tả chi tiết hiện có.
+ */
+export function getProductMaterials(product: Product): ProductMaterial[] {
+  if (product.materials?.length) {
+    return product.materials;
+  }
+
+  const rawMaterial =
+    product.specifications?.["Chất liệu"]?.toLowerCase() ?? "";
+  const detected = new Set<ProductMaterial>();
+
+  if (/gỗ|wood|oak|mahogany/.test(rawMaterial)) detected.add("Gỗ");
+  if (/vải|dệt|nhung|nệm|vải bọc/.test(rawMaterial)) detected.add("Vải");
+  if (/da bọc|bọc da|da thật|da công nghiệp/.test(rawMaterial))
+    detected.add("Da");
+  if (/kim loại|metal/.test(rawMaterial)) detected.add("Kim loại");
+  if (/kính|gương|glass/.test(rawMaterial)) detected.add("Kính");
+  if (/nhựa|plastic/.test(rawMaterial)) detected.add("Nhựa");
+  if (/đá|giả đá|cẩm thạch/.test(rawMaterial)) detected.add("Đá");
+  if (/gốm|ceramic/.test(rawMaterial)) detected.add("Gốm");
+  if (/mây|tre|bamboo|rattan/.test(rawMaterial)) detected.add("Mây/tre");
+
+  return productMaterials.filter((material) => detected.has(material));
 }
 
 export function getProductsByRoom(room: ProductRoom): Product[] {

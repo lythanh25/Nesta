@@ -3,8 +3,11 @@ import { useSearchParams } from "react-router-dom";
 
 import ProductGrid from "../../components/product/ProductGrid";
 import {
+  getProductMaterials,
   getProductRooms,
+  productMaterials,
   type Product,
+  type ProductMaterial,
   type ProductRoom,
 } from "../../data/products";
 import { getProducts, subscribeToProducts } from "../../utils/productStorage";
@@ -144,6 +147,13 @@ function Products() {
 
   const saleParam = searchParams.get("sale") === "true";
   const inStockParam = searchParams.get("inStock") === "true";
+  const materialParam = searchParams.get("material") || "";
+
+  // Chất liệu là các giá trị cố định; cần so sánh chính xác để tránh
+  // "Da" và "Đá" bị trùng nhau khi bỏ dấu tiếng Việt.
+  const currentMaterial = productMaterials.find(
+    (material) => material === materialParam,
+  );
 
   // =========================================================
   // PRICE VALUES
@@ -163,6 +173,16 @@ function Products() {
       }),
     ),
   );
+
+  // Số lượng sản phẩm theo từng nhóm chất liệu.
+  // Vẫn giữ lựa chọn có số lượng 0 để người dùng biết hiện chưa có sản phẩm.
+  const materialOptions = productMaterials.map((material) => ({
+    label: material,
+    value: material,
+    count: products.filter((product) =>
+      getProductMaterials(product).includes(material),
+    ).length,
+  }));
 
   // =========================================================
   // SUBCATEGORY THEO CATEGORY
@@ -246,6 +266,17 @@ function Products() {
     }
 
     // =========================================================
+    // MATERIAL
+    // =========================================================
+
+    if (
+      currentMaterial &&
+      !getProductMaterials(product).includes(currentMaterial)
+    ) {
+      return false;
+    }
+
+    // =========================================================
     // SEARCH
     // =========================================================
 
@@ -254,6 +285,7 @@ function Products() {
         product.name,
         product.category,
         product.subcategory,
+        getProductMaterials(product).join(" "),
       ]
         .filter(Boolean)
         .join(" ");
@@ -338,6 +370,7 @@ function Products() {
     Boolean(searchParam) ||
     Boolean(minPriceParam) ||
     Boolean(maxPriceParam) ||
+    Boolean(materialParam) ||
     saleParam ||
     inStockParam;
 
@@ -383,6 +416,10 @@ function Products() {
 
     if (maxPriceParam) {
       params.set("maxPrice", maxPriceParam);
+    }
+
+    if (materialParam) {
+      params.set("material", materialParam);
     }
 
     if (saleParam) {
@@ -447,6 +484,16 @@ function Products() {
   }
 
   // =========================================================
+  // MATERIAL
+  // =========================================================
+
+  function handleMaterialChange(material: ProductMaterial) {
+    updateParams({
+      material: currentMaterial === material ? null : material,
+    });
+  }
+
+  // =========================================================
   // CLEAR ALL
   // =========================================================
 
@@ -503,6 +550,10 @@ function Products() {
 
     if (maxPriceParam) {
       params.set("maxPrice", maxPriceParam);
+    }
+
+    if (materialParam) {
+      params.set("material", materialParam);
     }
 
     if (saleParam) {
@@ -630,7 +681,7 @@ function Products() {
                 SIDEBAR FILTER
             ==================================================== */}
 
-            <aside className="h-fit border border-[#D8D0C8] bg-[#F8F5F2] p-5 lg:sticky lg:top-[90px]">
+            <aside className="h-fit border border-[#D8D0C8] bg-[#F8F5F2] p-5 lg:sticky lg:top-[90px] lg:max-h-[calc(100vh-110px)] lg:self-start lg:overflow-y-auto lg:overscroll-contain [scrollbar-color:#b8afa6_transparent] [scrollbar-width:thin]">
               {/* Header */}
               <div className="mb-6 flex items-center justify-between">
                 <h2 className="text-sm font-semibold uppercase tracking-wide text-[#3B2F25]">
@@ -780,6 +831,50 @@ function Products() {
               </div>
 
               {/* =================================================
+                  CHẤT LIỆU
+              ================================================== */}
+
+              <div className="border-b border-[#DDD5CD] py-6">
+                <p className="mb-4 text-xs font-semibold uppercase tracking-[0.12em] text-[#3B2F25]">
+                  Chất liệu
+                </p>
+
+                <div className="space-y-3">
+                  {materialOptions.map((material) => {
+                    const active = currentMaterial === material.value;
+                    const disabled = material.count === 0;
+
+                    return (
+                      <label
+                        key={material.value}
+                        className={`flex items-center justify-between gap-2 text-sm ${
+                          disabled
+                            ? "cursor-not-allowed text-[#B8B0A9]"
+                            : "cursor-pointer text-[#756D66] transition-colors hover:text-[#3B2F25]"
+                        }`}
+                      >
+                        <span className="flex min-w-0 items-center gap-2">
+                          <input
+                            type="checkbox"
+                            checked={active}
+                            disabled={disabled}
+                            onChange={() =>
+                              handleMaterialChange(material.value)
+                            }
+                            className="h-4 w-4 shrink-0 cursor-pointer accent-[#3B2F25] disabled:cursor-not-allowed"
+                          />
+                          <span>{material.label}</span>
+                        </span>
+                        <span className="shrink-0 text-xs text-[#A59C94]">
+                          ({material.count})
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* =================================================
                   DỊCH VỤ VÀ KHUYẾN MÃI
               ================================================== */}
 
@@ -897,6 +992,12 @@ function Products() {
                         Xem tất cả
                       </button>
                     </>
+                  )}
+
+                  {currentMaterial && (
+                    <span className="border border-[#D8D0C8] px-2.5 py-1 text-[11px] text-[#756D66]">
+                      Chất liệu: {currentMaterial}
+                    </span>
                   )}
                 </div>
               </div>
