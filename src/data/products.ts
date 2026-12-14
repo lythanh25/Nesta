@@ -146,6 +146,9 @@ export type Product = {
   discontinued?: boolean;
 };
 
+// Đặt false để hiển thị lại các sản phẩm chưa có ảnh hover.
+export const HIDE_PRODUCTS_WITHOUT_HOVER_IMAGE = true;
+
 // =====================================================
 // HELPER - TẠO SIZE
 // =====================================================

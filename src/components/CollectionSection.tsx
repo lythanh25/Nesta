@@ -4,7 +4,7 @@ import type { Product } from "../data/products";
 import ProductGrid from "./product/ProductGrid";
 import ScrollReveal from "./ScrollReveal";
 import {
-  getProducts,
+  getStorefrontProducts,
   subscribeToProducts,
 } from "../utils/productStorage";
 
@@ -23,10 +23,12 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
 }
 
 function CollectionSection() {
-  const [products, setProducts] = useState<Product[]>(() => getProducts());
+  const [products, setProducts] = useState<Product[]>(() =>
+    getStorefrontProducts(),
+  );
 
   useEffect(() => {
-    return subscribeToProducts(() => setProducts(getProducts()));
+    return subscribeToProducts(() => setProducts(getStorefrontProducts()));
   }, []);
 
   const featuredProducts = collectionProducts

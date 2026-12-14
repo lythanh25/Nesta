@@ -22,9 +22,10 @@ import {
 
 type ProductCardProps = {
   product: Product;
+  compact?: boolean;
 };
 
-function ProductCard({ product }: ProductCardProps) {
+function ProductCard({ product, compact = false }: ProductCardProps) {
   const { toast } = useFeedback();
   const navigate = useNavigate();
 
@@ -166,7 +167,7 @@ function ProductCard({ product }: ProductCardProps) {
 
   return (
     <article
-      className="
+      className={`
         group
         flex
         min-w-0
@@ -177,11 +178,16 @@ function ProductCard({ product }: ProductCardProps) {
         bg-white
         transition-shadow duration-200
         hover:shadow-md
-      "
+        ${compact ? "h-full" : ""}
+      `}
     >
       {/* IMAGE */}
 
-      <div className="relative aspect-[4/3] shrink-0 overflow-hidden bg-[#f2eee9]">
+      <div
+        className={`relative ${
+          compact ? "aspect-[3/2]" : "aspect-[4/3]"
+        } shrink-0 overflow-hidden bg-[#f2eee9]`}
+      >
         <Link
           to={`/products/${product.id}`}
           className="relative block h-full w-full overflow-hidden"
@@ -269,22 +275,22 @@ function ProductCard({ product }: ProductCardProps) {
       {/* PRODUCT INFORMATION */}
 
       <div
-        className="
-          flex min-h-[112px] flex-1 flex-col justify-between
-          gap-3 px-3 py-3
-          sm:px-4 sm:py-3.5
-        "
+        className={
+          compact
+            ? "flex min-h-[80px] flex-1 flex-col gap-1.5 px-3 py-2 sm:min-h-[84px] sm:py-2.5"
+            : "flex min-h-[100px] flex-1 flex-col gap-2 px-3 py-2.5 sm:px-4 sm:py-3"
+        }
       >
         {/* PRODUCT NAME */}
 
         <Link to={`/products/${product.id}`} className="min-w-0">
           <h3
-            className="
-              line-clamp-2 min-h-10
-              text-xs font-medium leading-5
+            className={`
+              line-clamp-2 min-h-8
+              text-xs font-medium leading-4
               text-[#2d261f]
-              sm:text-sm
-            "
+              sm:text-sm sm:leading-5
+            `}
           >
             {product.name}
           </h3>

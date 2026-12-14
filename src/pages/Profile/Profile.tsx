@@ -14,7 +14,7 @@ import { getFavoriteIds, toggleProductFavorite } from "../../utils/favorites";
 import { getStock, setMultipleStock } from "../../utils/stock";
 import type { StockUpdate } from "../../utils/stock";
 import {
-  getProducts,
+  getStorefrontProducts,
   subscribeToProducts,
 } from "../../utils/productStorage";
 
@@ -265,7 +265,9 @@ function Profile() {
   const { toast, confirm } = useFeedback();
   const navigate = useNavigate();
   const session = getCustomerSession();
-  const [products, setProducts] = useState<Product[]>(() => getProducts());
+  const [products, setProducts] = useState<Product[]>(() =>
+    getStorefrontProducts(),
+  );
 
   const [activeSection, setActiveSection] = useState<SectionId>(() => {
     const section = window.location.hash.replace("#", "");
@@ -336,14 +338,14 @@ function Profile() {
 
   useEffect(() => {
     const unsubscribeProducts = subscribeToProducts(() =>
-      setProducts(getProducts()),
+      setProducts(getStorefrontProducts()),
     );
 
     function refreshData() {
       const currentSession = getCustomerSession();
 
       setFavoriteIds(getFavoriteIds());
-      setProducts(getProducts());
+      setProducts(getStorefrontProducts());
 
       if (!currentSession) {
         setProfile({ ...emptyProfile });

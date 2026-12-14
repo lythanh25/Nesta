@@ -10,7 +10,10 @@ import {
   type ProductMaterial,
   type ProductRoom,
 } from "../../data/products";
-import { getProducts, subscribeToProducts } from "../../utils/productStorage";
+import {
+  getStorefrontProducts,
+  subscribeToProducts,
+} from "../../utils/productStorage";
 import { getAllStock, subscribeToStock } from "../../utils/stock";
 
 import Living from "../../assets/images/spaces/living-room.jpg";
@@ -101,12 +104,14 @@ function formatPrice(value: number): string {
 function Products() {
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const [products, setProducts] = useState<Product[]>(() => getProducts());
+  const [products, setProducts] = useState<Product[]>(() =>
+    getStorefrontProducts(),
+  );
   const [stockMap, setStockMap] = useState(() => getAllStock());
 
   useEffect(() => {
     const refreshProducts = () => {
-      setProducts(getProducts());
+      setProducts(getStorefrontProducts());
     };
 
     const unsubscribe = subscribeToProducts(refreshProducts);

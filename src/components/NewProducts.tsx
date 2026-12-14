@@ -6,6 +6,7 @@ import { newProducts } from "../data/products";
 import { useFeedback } from "../components/feedback/useFeedback";
 import ProductCard from "./product/ProductCard";
 import shoppingCart from "../assets/shopping-cart.svg";
+import { isProductVisibleOnStorefront } from "../utils/productStorage";
 
 import { isProductFavorite, toggleProductFavorite } from "../utils/favorites";
 
@@ -42,8 +43,9 @@ function NewProducts() {
   const { toast } = useFeedback();
   const navigate = useNavigate();
 
-  const mainProduct = newProducts[0];
-  const otherProducts = newProducts.slice(1, 5);
+  const visibleProducts = newProducts.filter(isProductVisibleOnStorefront);
+  const mainProduct = visibleProducts[0];
+  const otherProducts = visibleProducts.slice(1, 5);
 
   const [isFavorite, setIsFavorite] = useState(() =>
     mainProduct ? isProductFavorite(mainProduct.id) : false,
@@ -189,8 +191,8 @@ function NewProducts() {
         <ScrollReveal delay={100}>
           <div
             className="
-            grid grid-cols-2 gap-2
-            sm:grid-cols-4 sm:grid-rows-2 sm:gap-2
+            grid grid-cols-2 gap-2.5
+            sm:grid-cols-4 sm:grid-rows-2 sm:gap-3
           "
           >
             {/* SẢN PHẨM CHÍNH */}
@@ -268,18 +270,18 @@ function NewProducts() {
 
               <div
                 className="
-                flex h-[72px] shrink-0 flex-col justify-between
-                px-2.5 py-2
-                sm:h-[76px] sm:px-3 sm:py-2.5
+                flex h-[82px] shrink-0 flex-col justify-between
+                px-3 py-2.5
+                sm:h-[86px] sm:px-4 sm:py-3
               "
               >
                 <Link to={`/products/${mainProduct.id}`} className="min-w-0">
                   <h3
                     className="
-                    line-clamp-2 min-h-[30px]
-                    text-[11px] font-medium leading-[1.35]
+                    line-clamp-2 min-h-[34px]
+                    text-xs font-medium leading-[1.4]
                     text-[#2d261f]
-                    sm:text-[12px]
+                    sm:text-sm
                   "
                   >
                     {mainProduct.name}
@@ -292,9 +294,9 @@ function NewProducts() {
                   <p
                     className="
                     min-w-0 truncate
-                    text-[9px] font-medium leading-tight
+                    text-[11px] font-semibold leading-tight
                     text-[#5e554e]
-                    sm:text-[10px]
+                    sm:text-xs
                   "
                   >
                     {formattedPrice} VNĐ
@@ -312,14 +314,14 @@ function NewProducts() {
                           : `Thêm ${mainProduct.name} vào giỏ hàng`
                     }
                     className="
-                    flex h-[24px] shrink-0 cursor-pointer
-                    items-center justify-center gap-1
+                    flex h-7 shrink-0 cursor-pointer
+                    items-center justify-center gap-1.5
                     rounded-[3px] bg-[#5a493d]
-                    px-2 text-[8px] font-medium leading-none
+                    px-2.5 text-[10px] font-medium leading-none
                     text-white transition-colors
                     hover:bg-[#3b2f25]
                     disabled:cursor-not-allowed disabled:opacity-50
-                    sm:h-[25px] sm:px-2.5 sm:text-[9px]
+                    sm:h-8 sm:px-3 sm:text-[11px]
                   "
                   >
                     <span>{hasSizes ? "Chọn size" : "Giỏ hàng"}</span>
@@ -327,7 +329,7 @@ function NewProducts() {
                     <img
                       src={shoppingCart}
                       alt=""
-                      className="h-[11px] w-[11px] brightness-0 invert"
+                      className="h-3 w-3 brightness-0 invert"
                     />
                   </button>
                 </div>
@@ -337,7 +339,7 @@ function NewProducts() {
             {/* BỐN SẢN PHẨM NHỎ */}
 
             {otherProducts.map((product) => (
-              <ProductCard key={product.id} product={product} />
+              <ProductCard key={product.id} product={product} compact />
             ))}
           </div>
         </ScrollReveal>

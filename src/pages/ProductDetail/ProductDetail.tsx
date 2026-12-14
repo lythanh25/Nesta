@@ -10,7 +10,11 @@ import {
   type Product,
 } from "../../data/products";
 
-import { getProducts, subscribeToProducts } from "../../utils/productStorage";
+import {
+  getProducts,
+  isProductVisibleOnStorefront,
+  subscribeToProducts,
+} from "../../utils/productStorage";
 import {
   isProductFavorite,
   toggleProductFavorite,
@@ -301,7 +305,8 @@ function ProductDetailContent({
       return (
         item.id !== product.id &&
         item.category === product.category &&
-        !item.discontinued
+        !item.discontinued &&
+        isProductVisibleOnStorefront(item)
       );
     })
     .slice(0, 4);

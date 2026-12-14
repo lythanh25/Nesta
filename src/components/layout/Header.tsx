@@ -8,7 +8,7 @@ import type { Product } from "../../data/products";
 import { getCartProductCount } from "../../utils/cart";
 import { getCustomerSession } from "../../utils/customerAuth";
 import {
-  getProducts,
+  getStorefrontProducts,
   subscribeToProducts,
 } from "../../utils/productStorage";
 
@@ -331,7 +331,9 @@ function SearchSuggestions({
 
 function Header() {
   const navigate = useNavigate();
-  const [products, setProducts] = useState<Product[]>(() => getProducts());
+  const [products, setProducts] = useState<Product[]>(() =>
+    getStorefrontProducts(),
+  );
 
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isProductOpen, setIsProductOpen] = useState(false);
@@ -350,7 +352,7 @@ function Header() {
   const [isAccountOpen, setIsAccountOpen] = useState(false);
 
   useEffect(() => {
-    return subscribeToProducts(() => setProducts(getProducts()));
+    return subscribeToProducts(() => setProducts(getStorefrontProducts()));
   }, []);
 
   useEffect(() => {

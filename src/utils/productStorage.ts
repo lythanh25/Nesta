@@ -1,4 +1,8 @@
-import { products, type Product } from "../data/products";
+import {
+  HIDE_PRODUCTS_WITHOUT_HOVER_IMAGE,
+  products,
+  type Product,
+} from "../data/products";
 
 export const PRODUCT_STORAGE_KEY = "nesta-products";
 export const PRODUCTS_UPDATED_EVENT = "productsUpdated";
@@ -96,6 +100,17 @@ export function getProducts(): Product[] {
     invalidateCache();
     return products;
   }
+}
+
+export function isProductVisibleOnStorefront(product: Product): boolean {
+  return (
+    !HIDE_PRODUCTS_WITHOUT_HOVER_IMAGE ||
+    Boolean(product.hoverImage?.trim())
+  );
+}
+
+export function getStorefrontProducts(): Product[] {
+  return getProducts().filter(isProductVisibleOnStorefront);
 }
 
 export function getProductById(productId: number): Product | undefined {
