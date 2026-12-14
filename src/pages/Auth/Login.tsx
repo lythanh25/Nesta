@@ -13,6 +13,14 @@ function Login() {
   const adminDestination = location.state?.from?.pathname?.startsWith("/admin")
     ? location.state.from.pathname
     : "/admin";
+  const requestedCustomerPath = location.state?.from?.pathname;
+  const customerDestination =
+    typeof requestedCustomerPath === "string" &&
+    requestedCustomerPath.startsWith("/") &&
+    !requestedCustomerPath.startsWith("//") &&
+    !requestedCustomerPath.startsWith("/admin")
+      ? requestedCustomerPath
+      : "/profile";
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -55,7 +63,7 @@ function Login() {
     }
 
     toast("Đăng nhập thành công. Chào mừng bạn quay lại NESTA!", "success");
-    navigate("/profile", { replace: true });
+    navigate(customerDestination, { replace: true });
   }
 
   return (

@@ -1,5 +1,11 @@
 const USERS_KEY = "nesta-demo-users";
 const SESSION_KEY = "nesta-user-session";
+const PROFILE_KEY = "nesta-profile";
+const ADDRESS_KEY = "nesta-address";
+
+function getUserStorageKey(key: string, userId: string): string {
+  return `${key}:${userId}`;
+}
 
 export type CustomerStatus = "active" | "inactive";
 
@@ -103,7 +109,7 @@ export function registerCustomer(data: {
     localStorage.setItem(USERS_KEY, JSON.stringify([...users, newUser]));
 
     localStorage.setItem(
-      "nesta-profile",
+      getUserStorageKey(PROFILE_KEY, newUser.id),
       JSON.stringify({
         fullName,
         email,
@@ -113,7 +119,7 @@ export function registerCustomer(data: {
     );
 
     localStorage.setItem(
-      "nesta-address",
+      getUserStorageKey(ADDRESS_KEY, newUser.id),
       JSON.stringify({
         recipient: fullName,
         phone,
@@ -176,15 +182,18 @@ export function loginCustomer(
       } satisfies CustomerSession),
     );
 
-    localStorage.setItem(
-      "nesta-profile",
-      JSON.stringify({
-        fullName: user.fullName,
-        email: user.email,
-        phone: user.phone,
-        birthday: "",
-      }),
-    );
+    const profileKey = getUserStorageKey(PROFILE_KEY, user.id);
+    if (!localStorage.getItem(profileKey)) {
+      localStorage.setItem(
+        profileKey,
+        JSON.stringify({
+          fullName: user.fullName,
+          email: user.email,
+          phone: user.phone,
+          birthday: "",
+        }),
+      );
+    }
 
     window.dispatchEvent(new Event("customerAuthUpdated"));
 
@@ -374,7 +383,9 @@ export function updateCustomerProfile(data: {
     const savedProfile = (() => {
       try {
         return JSON.parse(
-          localStorage.getItem("nesta-profile") || "{}",
+          localStorage.getItem(
+            getUserStorageKey(PROFILE_KEY, session.id),
+          ) || "{}",
         ) as Record<string, unknown>;
       } catch {
         return {};
@@ -382,7 +393,7 @@ export function updateCustomerProfile(data: {
     })();
 
     localStorage.setItem(
-      "nesta-profile",
+      getUserStorageKey(PROFILE_KEY, session.id),
       JSON.stringify({
         ...savedProfile,
         fullName,

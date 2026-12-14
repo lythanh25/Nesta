@@ -8,12 +8,15 @@ import {
   updateCustomerProfile,
 } from "../../utils/customerAuth";
 
-import { products } from "../../data/products";
-import { useFeedback } from "../../components/feedback/useFeedback";
 import type { Product } from "../../data/products";
+import { useFeedback } from "../../components/feedback/useFeedback";
 import { getFavoriteIds, toggleProductFavorite } from "../../utils/favorites";
 import { getStock, setMultipleStock } from "../../utils/stock";
 import type { StockUpdate } from "../../utils/stock";
+import {
+  getProducts,
+  subscribeToProducts,
+} from "../../utils/productStorage";
 
 const PROFILE_STORAGE_KEY = "nesta-profile";
 const ADDRESS_STORAGE_KEY = "nesta-address";
@@ -262,6 +265,7 @@ function Profile() {
   const { toast, confirm } = useFeedback();
   const navigate = useNavigate();
   const session = getCustomerSession();
+  const [products, setProducts] = useState<Product[]>(() => getProducts());
 
   const [activeSection, setActiveSection] = useState<SectionId>(() => {
     const section = window.location.hash.replace("#", "");
@@ -331,10 +335,15 @@ function Profile() {
   const [confirmPassword, setConfirmPassword] = useState("");
 
   useEffect(() => {
+    const unsubscribeProducts = subscribeToProducts(() =>
+      setProducts(getProducts()),
+    );
+
     function refreshData() {
       const currentSession = getCustomerSession();
 
       setFavoriteIds(getFavoriteIds());
+      setProducts(getProducts());
 
       if (!currentSession) {
         setProfile({ ...emptyProfile });
@@ -375,6 +384,7 @@ function Profile() {
     window.addEventListener("focus", refreshData);
 
     return () => {
+      unsubscribeProducts();
       window.removeEventListener("customerAuthUpdated", refreshData);
       window.removeEventListener("favoritesUpdated", refreshData);
       window.removeEventListener("ordersUpdated", refreshData);

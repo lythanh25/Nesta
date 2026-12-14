@@ -361,6 +361,15 @@ export function validateStock(
     };
   }
 
+  if (product.discontinued) {
+    return {
+      valid: false,
+      productId,
+      size,
+      message: "Sản phẩm hiện đã ngừng kinh doanh.",
+    };
+  }
+
   if (!Number.isInteger(quantity) || quantity <= 0) {
     return {
       valid: false,
@@ -844,6 +853,12 @@ export function deductStock(items: StockOrderItem[]): StockValidationResult {
 
   // Kiểm tra tất cả dòng hàng trước khi thay đổi tồn kho.
   for (const [key, item] of aggregated) {
+    const validation = validateStock(item.productId, item.quantity, item.size);
+
+    if (!validation.valid) {
+      return validation;
+    }
+
     const available = currentStock[key] ?? 0;
 
     if (available < item.quantity) {

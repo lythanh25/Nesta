@@ -4,9 +4,13 @@ import { Link } from "react-router-dom";
 import banner from "../../assets/banner.jpg";
 import { useFeedback } from "../../components/feedback/useFeedback";
 import deleteIcon from "../../assets/Delete.svg";
-import { getSizePrice, products, type Product } from "../../data/products";
+import { getSizePrice, type Product } from "../../data/products";
 import { getCartItems, saveCartItems, type CartItem } from "../../utils/cart";
 import { getStock, subscribeToStock, validateStock } from "../../utils/stock";
+import {
+  getProducts,
+  subscribeToProducts,
+} from "../../utils/productStorage";
 
 const SHIPPING_FEE = 30_000;
 
@@ -54,8 +58,13 @@ function CartHero() {
 function Cart() {
   const { toast } = useFeedback();
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
+  const [products, setProducts] = useState<Product[]>(() => getProducts());
 
   const [stockVersion, setStockVersion] = useState(0);
+
+  useEffect(() => {
+    return subscribeToProducts(() => setProducts(getProducts()));
+  }, []);
 
   useEffect(() => {
     return subscribeToStock(() => {
@@ -211,6 +220,8 @@ function Cart() {
 
     if (hasInvalidSavedSize) {
       stockMessage = "Vui lòng chọn lại kích thước sản phẩm.";
+    } else if (product.discontinued) {
+      stockMessage = "Sản phẩm hiện đã ngừng kinh doanh.";
     } else if (stockAvailable <= 0) {
       stockMessage = "Sản phẩm đã hết hàng.";
     } else if (item.quantity > stockAvailable) {

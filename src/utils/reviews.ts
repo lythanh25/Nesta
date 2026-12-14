@@ -94,7 +94,9 @@ export function canReviewProduct(productId: number): boolean {
   }
 
   return readUserOrders(session.id).some((order) => {
-    if (order.status?.trim().toLowerCase() !== "đã giao hàng") {
+    const status = order.status?.trim().toLocaleLowerCase("vi-VN");
+
+    if (status !== "đã giao hàng" && status !== "đã hoàn thành") {
       return false;
     }
 

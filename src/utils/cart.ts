@@ -1,4 +1,5 @@
 import { getCustomerSession } from "./customerAuth";
+import { validateStock } from "./stock";
 
 const CART_STORAGE_KEY = "nesta-cart";
 
@@ -146,6 +147,14 @@ export function addCartItem(
             : item,
         )
       : [...items, { productId, size, quantity }];
+
+  const nextItem = nextItems.find(
+    (item) => item.productId === productId && item.size === size,
+  );
+
+  if (!nextItem || !validateStock(productId, nextItem.quantity, size).valid) {
+    return false;
+  }
 
   return saveCartItems(nextItems);
 }

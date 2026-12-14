@@ -4,9 +4,13 @@ import { Link, useNavigate } from "react-router-dom";
 import searchIcon from "../../assets/search.svg";
 import cartIcon from "../../assets/shopping-cart.svg";
 import userIcon from "../../assets/user-alt.svg";
-import { products } from "../../data/products";
+import type { Product } from "../../data/products";
 import { getCartProductCount } from "../../utils/cart";
 import { getCustomerSession } from "../../utils/customerAuth";
+import {
+  getProducts,
+  subscribeToProducts,
+} from "../../utils/productStorage";
 
 type CategoryMenu = {
   name: string;
@@ -91,48 +95,19 @@ function matchesKeyword(text: string, search: string): boolean {
   );
 }
 
-const productMenu: CategoryMenu[] = Array.from(
-  new Map(
-    products.map(function (product) {
-      return [
-        normalizeText(product.category),
-        {
-          name: product.category,
-          subcategories: [],
-        },
-      ];
-    }),
-  ).values(),
-).map(function (category) {
-  const subcategories = Array.from(
-    new Set(
-      products
-        .filter(function (product) {
-          return (
-            normalizeText(product.category) === normalizeText(category.name)
-          );
-        })
-        .map(function (product) {
-          return product.subcategory;
-        })
-        .filter(Boolean),
-    ),
-  );
-
-  return {
-    name: category.name,
-    subcategories,
-  };
-});
-
 // Search
 
 type SearchSuggestionsProps = {
   query: string;
+  products: Product[];
   onSelect: () => void;
 };
 
-function SearchSuggestions({ query, onSelect }: SearchSuggestionsProps) {
+function SearchSuggestions({
+  query,
+  products,
+  onSelect,
+}: SearchSuggestionsProps) {
   const navigate = useNavigate();
   const keyword = normalizeText(query);
 
@@ -142,7 +117,10 @@ function SearchSuggestions({ query, onSelect }: SearchSuggestionsProps) {
     }
 
     // Chỉ tìm trên tên và danh mục; không tìm trong mô tả dài.
-    const matchedProducts = products.filter((product) => {
+    const availableProducts = products.filter(
+      (product) => !product.discontinued,
+    );
+    const matchedProducts = availableProducts.filter((product) => {
       const searchableText = [
         product.name,
         product.category,
@@ -156,7 +134,7 @@ function SearchSuggestions({ query, onSelect }: SearchSuggestionsProps) {
 
     const matchedCategories = Array.from(
       new Set(
-        products
+        availableProducts
           .map((product) => product.category)
           .filter((category) => matchesKeyword(category, keyword)),
       ),
@@ -164,7 +142,7 @@ function SearchSuggestions({ query, onSelect }: SearchSuggestionsProps) {
 
     const matchedSubcategories = Array.from(
       new Map(
-        products
+        availableProducts
           .filter(
             (product) =>
               product.subcategory &&
@@ -185,7 +163,7 @@ function SearchSuggestions({ query, onSelect }: SearchSuggestionsProps) {
       subcategories: matchedSubcategories,
       products: matchedProducts.slice(0, 5),
     };
-  }, [keyword]);
+  }, [keyword, products]);
 
   function goToSearch() {
     navigate(`/products?search=${encodeURIComponent(query.trim())}`);
@@ -353,6 +331,7 @@ function SearchSuggestions({ query, onSelect }: SearchSuggestionsProps) {
 
 function Header() {
   const navigate = useNavigate();
+  const [products, setProducts] = useState<Product[]>(() => getProducts());
 
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isProductOpen, setIsProductOpen] = useState(false);
@@ -369,6 +348,10 @@ function Header() {
     useState<CustomerSession | null>(() => readCustomerSession());
 
   const [isAccountOpen, setIsAccountOpen] = useState(false);
+
+  useEffect(() => {
+    return subscribeToProducts(() => setProducts(getProducts()));
+  }, []);
 
   useEffect(() => {
     const updateCustomerSession = () => {
@@ -420,9 +403,29 @@ function Header() {
    * Tính số lượng category.
    * Không bắt buộc nhưng giúp menu luôn ổn định.
    */
-  const categories = useMemo(function () {
-    return productMenu;
-  }, []);
+  const categories = useMemo<CategoryMenu[]>(() => {
+    const activeProducts = products.filter((product) => !product.discontinued);
+    const categoriesByName = new Map<string, CategoryMenu>();
+
+    for (const product of activeProducts) {
+      const key = normalizeText(product.category);
+      const category = categoriesByName.get(key) ?? {
+        name: product.category,
+        subcategories: [],
+      };
+
+      if (
+        product.subcategory &&
+        !category.subcategories.includes(product.subcategory)
+      ) {
+        category.subcategories.push(product.subcategory);
+      }
+
+      categoriesByName.set(key, category);
+    }
+
+    return [...categoriesByName.values()];
+  }, [products]);
 
   // =========================================================
   // SEARCH
@@ -802,6 +805,7 @@ function Header() {
             {isSearchOpen && searchValue.trim() && (
               <SearchSuggestions
                 query={searchValue}
+                products={products}
                 onSelect={() => setIsSearchOpen(false)}
               />
             )}
@@ -1081,6 +1085,7 @@ function Header() {
                 {isSearchOpen && searchValue.trim() && (
                   <SearchSuggestions
                     query={searchValue}
+                    products={products}
                     onSelect={() => {
                       setIsSearchOpen(false);
                       closeMobileMenu();

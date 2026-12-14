@@ -1,9 +1,13 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Link, Navigate } from "react-router-dom";
 
-import { getSizePrice, products, type Product } from "../../data/products";
+import { getSizePrice, type Product } from "../../data/products";
 import { getCartItems, saveCartItems, type CartItem } from "../../utils/cart";
 import { getCustomerSession } from "../../utils/customerAuth";
+import {
+  getProducts,
+  subscribeToProducts,
+} from "../../utils/productStorage";
 import {
   deductStock,
   increaseStock,
@@ -100,11 +104,12 @@ function formatPrice(price: number) {
 function Checkout() {
   const session = getCustomerSession();
   const [cartItems, setCartItems] = useState<CartItem[]>(getCartItems);
+  const [products, setProducts] = useState<Product[]>(() => getProducts());
   const [customer, setCustomer] = useState<CustomerInfo>(() => {
     const profile = session
       ? readStorage<ProfileInfo>(getUserProfileKey(session.id), {
-          fullName: "",
-          email: "",
+          fullName: session.fullName,
+          email: session.email,
           phone: "",
           birthday: "",
         })
@@ -144,6 +149,10 @@ function Checkout() {
       note: "",
     };
   });
+
+  useEffect(() => {
+    return subscribeToProducts(() => setProducts(getProducts()));
+  }, []);
 
   const [paymentMethod, setPaymentMethod] = useState<"cod" | "bank">("cod");
   const [acceptedTerms, setAcceptedTerms] = useState(false);
@@ -408,7 +417,13 @@ function Checkout() {
   }
 
   if (!session) {
-    return <Navigate to="/login" replace />;
+    return (
+      <Navigate
+        to="/login"
+        replace
+        state={{ from: { pathname: "/checkout" } }}
+      />
+    );
   }
 
   if (cartProducts.length === 0 && !successOrder) {
@@ -803,7 +818,7 @@ function Checkout() {
             </div>
             <div className="mt-6 grid gap-3 sm:grid-cols-2">
               <Link
-                to="/profile"
+                to="/profile#orders"
                 className="flex min-h-10 items-center justify-center bg-[#3b2f25] px-3 py-3 text-[10px] font-medium tracking-wide text-white transition hover:bg-[#594638]"
               >
                 XEM ĐƠN HÀNG

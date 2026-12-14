@@ -11,6 +11,7 @@ import {
   type ProductRoom,
 } from "../../data/products";
 import { getProducts, subscribeToProducts } from "../../utils/productStorage";
+import { getAllStock, subscribeToStock } from "../../utils/stock";
 
 import Living from "../../assets/images/spaces/living-room.jpg";
 import Bedroom from "../../assets/images/spaces/bedroom.jpg";
@@ -101,6 +102,7 @@ function Products() {
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [products, setProducts] = useState<Product[]>(() => getProducts());
+  const [stockMap, setStockMap] = useState(() => getAllStock());
 
   useEffect(() => {
     const refreshProducts = () => {
@@ -110,6 +112,10 @@ function Products() {
     const unsubscribe = subscribeToProducts(refreshProducts);
 
     return unsubscribe;
+  }, []);
+
+  useEffect(() => {
+    return subscribeToStock(() => setStockMap(getAllStock()));
   }, []);
 
   // =========================================================
@@ -232,6 +238,10 @@ function Products() {
   const maxPriceNumber = maxPriceParam ? Number(maxPriceParam) : null;
 
   const filteredProducts = products.filter(function (product) {
+    if (product.discontinued) {
+      return false;
+    }
+
     // =========================================================
     // SPACE
     // =========================================================
@@ -337,8 +347,14 @@ function Products() {
     // IN STOCK
     // =========================================================
 
-    if (inStockParam && product.inStock !== true) {
-      return false;
+    if (inStockParam) {
+      const hasStock = product.sizes?.length
+        ? product.sizes.some(
+            (size) => (stockMap[`${product.id}::${size.label}`] ?? 0) > 0,
+          )
+        : (stockMap[String(product.id)] ?? 0) > 0;
+
+      if (!hasStock) return false;
     }
 
     return true;
@@ -611,18 +627,18 @@ function Products() {
         </section>
       )}
 
-      <section className="px-5 pb-16 pt-10 md:pb-20 md:pt-12">
+      <section className="px-5 pb-12 pt-8 md:px-8 md:pb-16 md:pt-10">
         <div className="mx-auto max-w-7xl">
           {/* =====================================================
               TITLE
           ====================================================== */}
 
           {!currentSpace && (
-            <div className="mb-10">
+            <div className="mb-8">
               <div className="flex items-center justify-center gap-5">
                 <span className="hidden h-px w-20 bg-[#3B2F25]/40 sm:block" />
 
-                <h1 className="font-serif text-[30px] font-medium tracking-wide text-[#2D261F] md:text-[34px]">
+                <h1 className="font-serif text-2xl font-medium tracking-wide text-[#2D261F] md:text-3xl">
                   {pageTitle}
                 </h1>
 
@@ -630,7 +646,7 @@ function Products() {
               </div>
 
               {searchParam && (
-                <p className="mt-3 text-center text-sm text-[#756D66]">
+                <p className="mt-2 text-center text-sm leading-5 text-[#756D66]">
                   Kết quả tìm kiếm cho "{searchParam}"
                 </p>
               )}
@@ -640,8 +656,8 @@ function Products() {
           {/* =====================================================
               SPACE SELECTOR
           ====================================================== */}
-          <div className="mb-8 border-b border-[#DDD5CD] pb-6">
-            <p className="mb-4 text-center text-xs font-semibold uppercase tracking-[0.16em] text-[#756D66]">
+          <div className="mb-6 border-b border-[#DDD5CD] pb-5">
+            <p className="mb-3 text-center text-xs font-semibold uppercase tracking-[0.12em] text-[#756D66]">
               Khám phá theo không gian
             </p>
 
@@ -676,14 +692,14 @@ function Products() {
               MAIN CONTENT
           ====================================================== */}
 
-          <div className="grid gap-8 lg:grid-cols-[220px_minmax(0,1fr)] xl:grid-cols-[240px_minmax(0,1fr)]">
+          <div className="grid gap-6 lg:grid-cols-[220px_minmax(0,1fr)] xl:grid-cols-[240px_minmax(0,1fr)]">
             {/* ===================================================
                 SIDEBAR FILTER
             ==================================================== */}
 
-            <aside className="h-fit border border-[#D8D0C8] bg-[#F8F5F2] p-5 lg:sticky lg:top-[90px] lg:max-h-[calc(100vh-110px)] lg:self-start lg:overflow-y-auto lg:overscroll-contain [scrollbar-color:#b8afa6_transparent] [scrollbar-width:thin]">
+            <aside className="h-fit border border-[#D8D0C8] bg-[#F8F5F2] p-4 lg:sticky lg:top-[90px] lg:max-h-[calc(100vh-110px)] lg:self-start lg:overflow-y-auto lg:overscroll-contain [scrollbar-color:#b8afa6_transparent] [scrollbar-width:thin]">
               {/* Header */}
-              <div className="mb-6 flex items-center justify-between">
+              <div className="mb-5 flex items-center justify-between">
                 <h2 className="text-sm font-semibold uppercase tracking-wide text-[#3B2F25]">
                   Bộ lọc
                 </h2>
@@ -703,8 +719,8 @@ function Products() {
                   DANH MỤC
               ================================================== */}
 
-              <div className="border-b border-[#DDD5CD] pb-5">
-                <p className="mb-4 text-xs font-semibold uppercase tracking-[0.12em] text-[#3B2F25]">
+              <div className="border-b border-[#DDD5CD] pb-4">
+                <p className="mb-3 text-xs font-semibold uppercase tracking-[0.1em] text-[#3B2F25]">
                   Danh mục
                 </p>
 
@@ -731,7 +747,7 @@ function Products() {
                   Tất cả sản phẩm
                 </button>
 
-                <div className="space-y-3">
+                <div className="space-y-2.5">
                   {categories.map(function (category) {
                     const active =
                       normalizeText(category) ===
@@ -771,8 +787,8 @@ function Products() {
                   KHOẢNG GIÁ
               ================================================== */}
 
-              <div className="border-b border-[#DDD5CD] py-6">
-                <p className="mb-4 text-xs font-semibold uppercase tracking-[0.12em] text-[#3B2F25]">
+              <div className="border-b border-[#DDD5CD] py-5">
+                <p className="mb-3 text-xs font-semibold uppercase tracking-[0.1em] text-[#3B2F25]">
                   Khoảng giá
                 </p>
 
@@ -834,12 +850,12 @@ function Products() {
                   CHẤT LIỆU
               ================================================== */}
 
-              <div className="border-b border-[#DDD5CD] py-6">
-                <p className="mb-4 text-xs font-semibold uppercase tracking-[0.12em] text-[#3B2F25]">
+              <div className="border-b border-[#DDD5CD] py-5">
+                <p className="mb-3 text-xs font-semibold uppercase tracking-[0.1em] text-[#3B2F25]">
                   Chất liệu
                 </p>
 
-                <div className="space-y-3">
+                <div className="space-y-2.5">
                   {materialOptions.map((material) => {
                     const active = currentMaterial === material.value;
                     const disabled = material.count === 0;
@@ -878,12 +894,12 @@ function Products() {
                   DỊCH VỤ VÀ KHUYẾN MÃI
               ================================================== */}
 
-              <div className="border-b border-[#DDD5CD] py-6">
-                <p className="mb-4 text-xs font-semibold uppercase tracking-[0.12em] text-[#3B2F25]">
+              <div className="border-b border-[#DDD5CD] py-5">
+                <p className="mb-3 text-xs font-semibold uppercase tracking-[0.1em] text-[#3B2F25]">
                   Dịch vụ và khuyến mãi
                 </p>
 
-                <div className="space-y-3">
+                <div className="space-y-2.5">
                   {/* Sale */}
                   <label className="flex cursor-pointer items-center gap-2 text-sm text-[#756D66] transition-colors hover:text-[#3B2F25]">
                     <input
@@ -915,12 +931,12 @@ function Products() {
               ================================================== */}
 
               {categoryParam && subcategories.length > 0 && (
-                <div className="pt-6">
-                  <p className="mb-4 text-xs font-semibold uppercase tracking-[0.12em] text-[#3B2F25]">
+                <div className="pt-5">
+                  <p className="mb-3 text-xs font-semibold uppercase tracking-[0.1em] text-[#3B2F25]">
                     Phân loại
                   </p>
 
-                  <div className="space-y-3">
+                  <div className="space-y-2.5">
                     {subcategories.map(function (subcategory) {
                       const active =
                         normalizeText(subcategory) ===
@@ -964,8 +980,8 @@ function Products() {
 
             <div className="min-w-0">
               {/* Toolbar */}
-              <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-[#DDD5CD] pb-4">
-                <p className="text-xs text-[#756D66]">
+              <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-[#DDD5CD] pb-3">
+                <p className="text-sm text-[#756D66]">
                   {filteredProducts.length} sản phẩm
                 </p>
 

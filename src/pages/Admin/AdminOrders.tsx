@@ -9,7 +9,7 @@ import {
   type AdminOrder,
   type OrderStatus,
 } from "../../utils/adminData";
-import { products } from "../../data/products";
+import { getProducts } from "../../utils/productStorage";
 import {
   getStock,
   setMultipleStock,
@@ -252,9 +252,12 @@ function AdminOrders() {
 
     // Kiểm tra và gộp các sản phẩm trùng ID + kích thước
     const quantityMap = new Map<string, StockUpdate>();
+    const currentProducts = getProducts();
 
     for (const item of targetOrder.items) {
-      const product = products.find((product) => product.id === item.productId);
+      const product = currentProducts.find(
+        (product) => product.id === item.productId,
+      );
 
       if (
         !product ||

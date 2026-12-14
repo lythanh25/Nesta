@@ -1,6 +1,12 @@
+import { useEffect, useState } from "react";
 import { collectionProducts } from "../data/products";
+import type { Product } from "../data/products";
 import ProductGrid from "./product/ProductGrid";
 import ScrollReveal from "./ScrollReveal";
+import {
+  getProducts,
+  subscribeToProducts,
+} from "../utils/productStorage";
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
   return (
@@ -17,6 +23,21 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
 }
 
 function CollectionSection() {
+  const [products, setProducts] = useState<Product[]>(() => getProducts());
+
+  useEffect(() => {
+    return subscribeToProducts(() => setProducts(getProducts()));
+  }, []);
+
+  const featuredProducts = collectionProducts
+    .map((featuredProduct) =>
+      products.find((product) => product.id === featuredProduct.id),
+    )
+    .filter(
+      (product): product is Product =>
+        product !== undefined && !product.discontinued,
+    );
+
   return (
     <section className="bg-[#f7f1ed] px-5 pb-12 pt-5 md:px-8 md:pb-16 md:pt-6">
       <div className="mx-auto max-w-7xl">
@@ -25,7 +46,7 @@ function CollectionSection() {
         </ScrollReveal>
 
         <ScrollReveal delay={100}>
-          <ProductGrid products={collectionProducts} />
+          <ProductGrid products={featuredProducts} />
         </ScrollReveal>
       </div>
     </section>

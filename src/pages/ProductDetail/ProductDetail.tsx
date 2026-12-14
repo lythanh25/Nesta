@@ -52,8 +52,6 @@ function ProductDetail() {
   }, []);
 
   const product = products.find((item) => item.id === Number(id));
-  console.log("SẢN PHẨM ĐANG HIỂN THỊ:", product);
-  console.log("ĐƯỜNG DẪN MODEL 3D:", product?.model3D);
 
   if (!product) {
     return (
@@ -73,6 +71,28 @@ function ProductDetail() {
             className="mt-6 inline-block bg-[#3b2f25] px-6 py-3 text-sm text-white transition hover:bg-[#594638]"
           >
             Quay lại sản phẩm
+          </Link>
+        </div>
+      </section>
+    );
+  }
+
+  if (product.discontinued) {
+    return (
+      <section className="bg-[#f7f1ed] px-5 py-20">
+        <div className="mx-auto max-w-7xl text-center">
+          <h1 className="text-2xl font-semibold text-[#2d261f]">
+            Sản phẩm đã ngừng kinh doanh
+          </h1>
+          <p className="mt-3 text-sm text-[#806b56]">
+            Sản phẩm này hiện không còn được mở bán. Bạn có thể khám phá các
+            sản phẩm khác của NESTA.
+          </p>
+          <Link
+            to="/products"
+            className="mt-6 inline-block bg-[#3b2f25] px-6 py-3 text-sm text-white transition hover:bg-[#594638]"
+          >
+            Xem sản phẩm khác
           </Link>
         </div>
       </section>
@@ -278,7 +298,11 @@ function ProductDetailContent({
 
   const relatedProducts = allProducts
     .filter((item) => {
-      return item.id !== product.id && item.category === product.category;
+      return (
+        item.id !== product.id &&
+        item.category === product.category &&
+        !item.discontinued
+      );
     })
     .slice(0, 4);
 
@@ -287,6 +311,14 @@ function ProductDetailContent({
   // =====================================================
 
   function handleToggleFavorite() {
+    if (!getCustomerSession()) {
+      toast("Vui lòng đăng nhập để sử dụng danh sách yêu thích.", "warning");
+      navigate("/login", {
+        state: { from: { pathname: `/products/${product.id}` } },
+      });
+      return;
+    }
+
     const nextFavorite = toggleProductFavorite(product.id);
 
     setIsFavorite(nextFavorite);
@@ -372,7 +404,9 @@ function ProductDetailContent({
 
     if (!session) {
       toast("Vui lòng đăng nhập để thêm sản phẩm vào giỏ hàng.", "warning");
-      navigate("/login");
+      navigate("/login", {
+        state: { from: { pathname: `/products/${product.id}` } },
+      });
       return;
     }
 
