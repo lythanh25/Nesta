@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  getProducts,
+  getStorefrontProducts,
   subscribeToProducts,
   updateProduct,
 } from "../../utils/productStorage";
@@ -84,7 +84,9 @@ function getStatusClass(status: ProductStatus): string {
 export default function AdminProducts() {
   const { toast, confirm } = useFeedback();
 
-  const [products, setProducts] = useState<Product[]>(() => getProducts());
+  const [products, setProducts] = useState<Product[]>(() =>
+    getStorefrontProducts(),
+  );
   const [stockMap, setStockMap] = useState(() => getAllStock());
 
   const [keyword, setKeyword] = useState("");
@@ -96,7 +98,7 @@ export default function AdminProducts() {
   const [showForm, setShowForm] = useState(false);
 
   const refreshProducts = useCallback(() => {
-    setProducts(getProducts());
+    setProducts(getStorefrontProducts());
   }, []);
 
   const refreshStock = useCallback(() => {

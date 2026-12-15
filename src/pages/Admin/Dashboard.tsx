@@ -7,7 +7,10 @@ import {
   readAllOrders,
   type AdminOrder,
 } from "../../utils/adminData";
-import { getProducts, subscribeToProducts } from "../../utils/productStorage";
+import {
+  getStorefrontProducts,
+  subscribeToProducts,
+} from "../../utils/productStorage";
 
 type ChartMode = "orders" | "revenue";
 type DateRange = 7 | 30;
@@ -41,7 +44,9 @@ function formatWeekday(date: Date): string {
 
 function Dashboard() {
   const [orders, setOrders] = useState<AdminOrder[]>([]);
-  const [productCount, setProductCount] = useState(() => getProducts().length);
+  const [productCount, setProductCount] = useState(
+    () => getStorefrontProducts().length,
+  );
   const [chartMode, setChartMode] = useState<ChartMode>("orders");
   const [dateRange, setDateRange] = useState<DateRange>(7);
 
@@ -65,7 +70,7 @@ function Dashboard() {
   // Đồng bộ dữ liệu sản phẩm từ LocalStorage
   useEffect(() => {
     const refreshProducts = () => {
-      setProductCount(getProducts().length);
+      setProductCount(getStorefrontProducts().length);
     };
 
     refreshProducts();
