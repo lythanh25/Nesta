@@ -1501,7 +1501,7 @@ export const products: Product[] = [
     description:
       "Tủ quần áo gỗ sồi với nhiều không gian lưu trữ và thiết kế hiện đại.",
     detailDescription:
-      "Oak Wardrobe kết hợp giữa công năng lưu trữ và vẻ đẹp tự nhiên của gỗ. Thiết kế rộng rãi giúp sắp xếp quần áo và phụ kiện một cách khoa học.",
+      "Oak Wardrobe kết hợp giữa công năng lưu trữ và vẻ đẹp tự nhiên của gỗ. Thiết kế rộng rãi giúp sắp xếp quần áo và phụ kiện một cách khoa học, đẹp mắt.",
     specifications: {
       "Chất liệu": "Gỗ sồi",
       "Phong cách": "Hiện đại",
