@@ -1,12 +1,13 @@
 import type { Product } from "../data/products";
-import { getProducts } from "./productStorage";
+import { getAdminProducts } from "./productStorage";
 
 // =========================================================
 // 1. CONSTANTS & TYPES
 // =========================================================
 
-export const STOCK_STORAGE_KEY = "nesta-stock";
-export const STOCK_UPDATED_EVENT = "stockUpdated";
+export const STOCK_STORAGE_KEY = "nesta-admin-stock";
+export const STOCK_UPDATED_EVENT = "adminStockUpdated";
+const LEGACY_STOCK_STORAGE_KEY = "nesta-stock";
 
 export type StockMap = Record<string, number>;
 
@@ -57,7 +58,7 @@ function isBrowser(): boolean {
 }
 
 export function getStockProduct(productId: number): Product | undefined {
-  return getProducts().find((product) => product.id === productId);
+  return getAdminProducts().find((product) => product.id === productId);
 }
 
 /**
@@ -150,7 +151,13 @@ export function getStockMap(): StockMap {
   if (!isBrowser()) return {};
 
   try {
-    const raw = window.localStorage.getItem(STOCK_STORAGE_KEY);
+    let raw = window.localStorage.getItem(STOCK_STORAGE_KEY);
+    let migrateLegacyStock = false;
+
+    if (!raw) {
+      raw = window.localStorage.getItem(LEGACY_STOCK_STORAGE_KEY);
+      migrateLegacyStock = Boolean(raw);
+    }
 
     if (!raw) return {};
 
@@ -165,7 +172,7 @@ export function getStockMap(): StockMap {
     }
 
     // Chỉ đọc danh mục một lần cho toàn bộ lượt kiểm tra.
-    const products = getProducts();
+    const products = getAdminProducts();
     const productsById = new Map(
       products.map((product) => [product.id, product]),
     );
@@ -204,6 +211,14 @@ export function getStockMap(): StockMap {
       if (!product || product.sizes?.length) continue;
 
       result[key] = normalized;
+    }
+
+    if (migrateLegacyStock) {
+      try {
+        window.localStorage.setItem(STOCK_STORAGE_KEY, JSON.stringify(result));
+      } catch (error) {
+        console.error("Không thể tách tồn kho cũ sang khu vực quản trị:", error);
+      }
     }
 
     return result;
@@ -323,7 +338,7 @@ export function getAllStock(): StockMap {
   const savedStock = getStockMap();
   const result: StockMap = {};
 
-  for (const product of getProducts()) {
+  for (const product of getAdminProducts()) {
     if (product.sizes?.length) {
       for (const size of product.sizes) {
         const key = `${product.id}::${size.label}`;
@@ -978,7 +993,7 @@ export function resetStock(): boolean {
 
     const changes: StockChange[] = [];
 
-    for (const product of getProducts()) {
+    for (const product of getAdminProducts()) {
       if (product.sizes?.length) {
         for (const size of product.sizes) {
           const key = `${product.id}::${size.label}`;

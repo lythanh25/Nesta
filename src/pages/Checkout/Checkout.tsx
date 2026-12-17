@@ -1,36 +1,30 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { Link, Navigate } from "react-router-dom";
 
 import { getSizePrice, type Product } from "../../data/products";
 import { getCartItems, saveCartItems, type CartItem } from "../../utils/cart";
 import { getCustomerSession } from "../../utils/customerAuth";
 import {
-  getProducts,
-  subscribeToProducts,
-} from "../../utils/productStorage";
-import {
-  deductStock,
-  increaseStock,
   validateStock,
   validateStockItems,
-  type StockOrderItem,
-} from "../../utils/stock";
+  type StorefrontStockItem,
+} from "../../utils/storefrontStock";
+import { getStorefrontCatalog } from "../../utils/storefrontCatalog";
+import {
+  getCustomerOrdersKey,
+  readCustomerOrders,
+} from "../../utils/customerOrders";
+import { addAdminOrder, removeAdminOrder } from "../../utils/adminData";
 
 const SHIPPING_FEE = 30_000;
 const PROFILE_STORAGE_KEY = "nesta-profile";
 const ADDRESS_STORAGE_KEY = "nesta-address";
-const ORDERS_STORAGE_KEY = "nesta-orders";
-
 function getUserProfileKey(userId: string) {
   return `${PROFILE_STORAGE_KEY}:${userId}`;
 }
 
 function getUserAddressKey(userId: string) {
   return `${ADDRESS_STORAGE_KEY}:${userId}`;
-}
-
-function getUserOrdersKey(userId: string) {
-  return `${ORDERS_STORAGE_KEY}:${userId}`;
 }
 
 type ProfileInfo = {
@@ -104,7 +98,7 @@ function formatPrice(price: number) {
 function Checkout() {
   const session = getCustomerSession();
   const [cartItems, setCartItems] = useState<CartItem[]>(getCartItems);
-  const [products, setProducts] = useState<Product[]>(() => getProducts());
+  const products = getStorefrontCatalog();
   const [customer, setCustomer] = useState<CustomerInfo>(() => {
     const profile = session
       ? readStorage<ProfileInfo>(getUserProfileKey(session.id), {
@@ -150,10 +144,6 @@ function Checkout() {
     };
   });
 
-  useEffect(() => {
-    return subscribeToProducts(() => setProducts(getProducts()));
-  }, []);
-
   const [paymentMethod, setPaymentMethod] = useState<"cod" | "bank">("cod");
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [error, setError] = useState("");
@@ -175,7 +165,7 @@ function Checkout() {
     return [{ product, size: item.size, quantity: item.quantity, unitPrice }];
   });
 
-  const stockItems: StockOrderItem[] = cartProducts.map(
+  const stockItems: StorefrontStockItem[] = cartProducts.map(
     ({ product, size, quantity }) => ({
       productId: product.id,
       quantity,
@@ -270,7 +260,6 @@ function Checkout() {
 
     setIsSubmitting(true);
 
-    let deductedItems: StockOrderItem[] = [];
     let savedOrderId: string | null = null;
     let cartWasCleared = false;
 
@@ -298,34 +287,21 @@ function Checkout() {
         status: "Đã tiếp nhận",
       };
 
-      const userOrdersKey = getUserOrdersKey(session.id);
-      const savedOrders = readStorage<unknown>(userOrdersKey, []);
+      const userOrdersKey = getCustomerOrdersKey(session.id);
+      const savedOrders = readCustomerOrders(session.id, session.email);
 
       if (!Array.isArray(savedOrders)) {
         throw new Error("Không đọc được danh sách đơn hàng.");
       }
-
-      // Trừ kho trước khi ghi nhận đơn hàng.
-      // deductStock kiểm tra lại tồn kho và chỉ trừ khi toàn bộ đơn hợp lệ.
-      const deduction = deductStock(stockItems);
-
-      if (!deduction.valid) {
-        setError(
-          deduction.message ||
-            "Tồn kho vừa thay đổi. Vui lòng kiểm tra lại giỏ hàng.",
-        );
-        return;
-      }
-
-      deductedItems = [...stockItems];
 
       localStorage.setItem(
         userOrdersKey,
         JSON.stringify([order, ...savedOrders]),
       );
       savedOrderId = order.id;
+      addAdminOrder(order);
 
-      window.dispatchEvent(new Event("ordersUpdated"));
+      window.dispatchEvent(new Event("customerOrdersUpdated"));
 
       const oldProfile = readStorage<ProfileInfo>(
         getUserProfileKey(session.id),
@@ -373,14 +349,9 @@ function Checkout() {
       setCartItems([]);
       setSuccessOrder(order);
     } catch {
-      // Nếu quy trình lưu đơn bị lỗi, cố gắng khôi phục tồn kho.
-      for (const item of deductedItems) {
-        increaseStock(item.productId, item.quantity, item.size);
-      }
-
       // Xóa đơn vừa ghi nếu quy trình chưa hoàn tất.
       if (savedOrderId) {
-        const userOrdersKey = getUserOrdersKey(session.id);
+        const userOrdersKey = getCustomerOrdersKey(session.id);
         const savedOrders = readStorage<unknown>(userOrdersKey, []);
 
         if (Array.isArray(savedOrders)) {
@@ -396,8 +367,9 @@ function Checkout() {
               ),
             ),
           );
+          removeAdminOrder(savedOrderId);
 
-          window.dispatchEvent(new Event("ordersUpdated"));
+          window.dispatchEvent(new Event("customerOrdersUpdated"));
         }
       }
 
@@ -409,7 +381,7 @@ function Checkout() {
       }
 
       setError(
-        "Chưa thể hoàn tất đơn hàng. Tồn kho và giỏ hàng đã được kiểm tra lại; vui lòng thử lại.",
+        "Chưa thể hoàn tất đơn hàng. Vui lòng kiểm tra lại thông tin và thử lại.",
       );
     } finally {
       setIsSubmitting(false);

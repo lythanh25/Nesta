@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   ADMIN_STORAGE_KEYS,
-  readStorage,
+  readArticles,
   writeStorage,
   formatDate,
   type AdminArticle,
@@ -34,7 +34,7 @@ function AdminArticles() {
   const { toast, confirm } = useFeedback();
 
   const [articles, setArticles] = useState<AdminArticle[]>(() =>
-    readStorage<AdminArticle[]>(ADMIN_STORAGE_KEYS.articles, []),
+    readArticles(),
   );
 
   const [keyword, setKeyword] = useState("");
@@ -48,7 +48,7 @@ function AdminArticles() {
   // Đọc lại dữ liệu khi có thay đổi từ những trang quản trị khác.
   useEffect(() => {
     const refresh = () => {
-      setArticles(readStorage<AdminArticle[]>(ADMIN_STORAGE_KEYS.articles, []));
+      setArticles(readArticles());
     };
 
     window.addEventListener("adminDataUpdated", refresh);

@@ -11,16 +11,14 @@ import {
 import type { Product } from "../../data/products";
 import { useFeedback } from "../../components/feedback/useFeedback";
 import { getFavoriteIds, toggleProductFavorite } from "../../utils/favorites";
-import { getStock, setMultipleStock } from "../../utils/stock";
-import type { StockUpdate } from "../../utils/stock";
+import { getStorefrontCatalog } from "../../utils/storefrontCatalog";
 import {
-  getStorefrontProducts,
-  subscribeToProducts,
-} from "../../utils/productStorage";
+  getCustomerOrdersKey,
+  readCustomerOrders,
+} from "../../utils/customerOrders";
 
 const PROFILE_STORAGE_KEY = "nesta-profile";
 const ADDRESS_STORAGE_KEY = "nesta-address";
-const ORDERS_STORAGE_KEY = "nesta-orders";
 
 function getUserStorageKey(key: string, userId: string) {
   return `${key}:${userId}`;
@@ -121,61 +119,20 @@ function readStorage<T>(key: string, fallback: T): T {
   }
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
-}
-
 function readOrders(userId: string, userEmail: string): Order[] {
-  const userOrdersKey = getUserStorageKey(ORDERS_STORAGE_KEY, userId);
-  const saved = readStorage<unknown>(userOrdersKey, null);
+  const saved = readCustomerOrders(userId, userEmail);
 
-  // Ưu tiên lịch sử đơn hàng riêng của tài khoản.
-  if (Array.isArray(saved)) {
-    return saved.filter((value): value is Order => {
-      if (!isRecord(value)) return false;
-
-      return (
-        typeof value.id === "string" &&
-        typeof value.createdAt === "string" &&
-        Array.isArray(value.items) &&
-        typeof value.total === "number"
-      );
-    });
-  }
-
-  // Chỉ lấy đơn hàng cũ có email trùng với tài khoản hiện tại.
-  // Không chuyển toàn bộ đơn hàng dùng chung sang một tài khoản.
-  const legacyOrders = readStorage<unknown>(ORDERS_STORAGE_KEY, []);
-
-  if (!Array.isArray(legacyOrders)) {
-    return [];
-  }
-
-  const matchingOrders = legacyOrders.filter((value): value is Order => {
-    if (!isRecord(value) || !isRecord(value.customer)) {
-      return false;
-    }
+  return saved.filter((value): value is Order => {
+    if (typeof value !== "object" || value === null) return false;
+    const order = value as Partial<Order>;
 
     return (
-      typeof value.id === "string" &&
-      typeof value.createdAt === "string" &&
-      Array.isArray(value.items) &&
-      typeof value.total === "number" &&
-      typeof value.customer.email === "string" &&
-      value.customer.email.toLowerCase() === userEmail.toLowerCase()
+      typeof order.id === "string" &&
+      typeof order.createdAt === "string" &&
+      Array.isArray(order.items) &&
+      typeof order.total === "number"
     );
   });
-
-  // Lưu các đơn hàng khớp email vào tài khoản hiện tại.
-  try {
-    if (matchingOrders.length > 0) {
-      localStorage.setItem(userOrdersKey, JSON.stringify(matchingOrders));
-    }
-  } catch {
-    // Vẫn hiển thị dữ liệu đã đọc được nếu không ghi được bộ nhớ.
-  }
-
-  return matchingOrders;
 }
 
 function formatPrice(price: number) {
@@ -265,9 +222,7 @@ function Profile() {
   const { toast, confirm } = useFeedback();
   const navigate = useNavigate();
   const session = getCustomerSession();
-  const [products, setProducts] = useState<Product[]>(() =>
-    getStorefrontProducts(),
-  );
+  const products = getStorefrontCatalog();
 
   const [activeSection, setActiveSection] = useState<SectionId>(() => {
     const section = window.location.hash.replace("#", "");
@@ -337,15 +292,10 @@ function Profile() {
   const [confirmPassword, setConfirmPassword] = useState("");
 
   useEffect(() => {
-    const unsubscribeProducts = subscribeToProducts(() =>
-      setProducts(getStorefrontProducts()),
-    );
-
     function refreshData() {
       const currentSession = getCustomerSession();
 
       setFavoriteIds(getFavoriteIds());
-      setProducts(getStorefrontProducts());
 
       if (!currentSession) {
         setProfile({ ...emptyProfile });
@@ -381,15 +331,14 @@ function Profile() {
 
     window.addEventListener("customerAuthUpdated", refreshData);
     window.addEventListener("favoritesUpdated", refreshData);
-    window.addEventListener("ordersUpdated", refreshData);
+    window.addEventListener("customerOrdersUpdated", refreshData);
     window.addEventListener("storage", refreshData);
     window.addEventListener("focus", refreshData);
 
     return () => {
-      unsubscribeProducts();
       window.removeEventListener("customerAuthUpdated", refreshData);
       window.removeEventListener("favoritesUpdated", refreshData);
-      window.removeEventListener("ordersUpdated", refreshData);
+      window.removeEventListener("customerOrdersUpdated", refreshData);
       window.removeEventListener("storage", refreshData);
       window.removeEventListener("focus", refreshData);
     };
@@ -572,7 +521,7 @@ function Profile() {
     }
 
     const orderId = pendingCancelOrderId;
-    const userOrdersKey = getUserStorageKey(ORDERS_STORAGE_KEY, session.id);
+    const userOrdersKey = getCustomerOrdersKey(session.id);
 
     // Đọc lại dữ liệu mới nhất
     const latestOrders = readOrders(session.id, session.email);
@@ -589,67 +538,6 @@ function Profile() {
       toast("Đơn hàng này không còn được phép hủy.", "warning");
       setOrders(latestOrders);
       setPendingCancelOrderId(null);
-      return;
-    }
-
-    // Gộp sản phẩm trùng ID và kích thước
-    const quantityMap = new Map<string, StockUpdate>();
-
-    for (const item of targetOrder.items) {
-      const product = products.find((product) => product.id === item.productId);
-
-      if (
-        !product ||
-        !Number.isInteger(item.quantity) ||
-        item.quantity <= 0 ||
-        (product.sizes?.length && !item.size) ||
-        (!product.sizes?.length && item.size) ||
-        (item.size && !product.sizes?.some((size) => size.label === item.size))
-      ) {
-        toast(
-          "Không thể hoàn kho vì thông tin sản phẩm trong đơn hàng không hợp lệ.",
-          "error",
-        );
-        return;
-      }
-
-      const key = `${item.productId}::${item.size ?? ""}`;
-      const existing = quantityMap.get(key);
-
-      if (existing) {
-        existing.quantity += item.quantity;
-      } else {
-        quantityMap.set(key, {
-          productId: item.productId,
-          size: item.size,
-          quantity: item.quantity,
-        });
-      }
-    }
-
-    // Lưu tồn kho cũ để khôi phục khi cần
-    const previousStock: StockUpdate[] = [];
-    const nextStock: StockUpdate[] = [];
-
-    for (const item of quantityMap.values()) {
-      const currentStock = getStock(item.productId, item.size);
-
-      previousStock.push({
-        productId: item.productId,
-        size: item.size,
-        quantity: currentStock,
-      });
-
-      nextStock.push({
-        productId: item.productId,
-        size: item.size,
-        quantity: currentStock + item.quantity,
-      });
-    }
-
-    // Hoàn kho trước khi cập nhật trạng thái đơn
-    if (nextStock.length > 0 && !setMultipleStock(nextStock)) {
-      toast("Không thể hoàn lại tồn kho. Vui lòng thử lại.", "error");
       return;
     }
 
@@ -675,22 +563,11 @@ function Profile() {
 
       setActiveOrderStatus("Đã hủy");
 
-      toast(
-        "Đã hủy đơn hàng thành công. Số lượng sản phẩm đã được hoàn lại kho.",
-        "success",
-      );
+      toast("Đã hủy đơn hàng thành công.", "success");
 
-      window.dispatchEvent(new Event("ordersUpdated"));
+      window.dispatchEvent(new Event("customerOrdersUpdated"));
     } catch {
-      // Khôi phục tồn kho nếu không lưu được đơn hàng
-      const restored = setMultipleStock(previousStock);
-
-      toast(
-        restored
-          ? "Không thể lưu trạng thái đơn hàng. Tồn kho đã được khôi phục, vui lòng thử lại."
-          : "Không thể lưu trạng thái đơn hàng và khôi phục tồn kho tự động. Vui lòng kiểm tra lại dữ liệu tồn kho.",
-        "error",
-      );
+      toast("Không thể lưu trạng thái đơn hàng. Vui lòng thử lại.", "error");
     }
   }
 

@@ -1,12 +1,8 @@
-import { useEffect, useState } from "react";
 import { collectionProducts } from "../data/products";
 import type { Product } from "../data/products";
 import ProductGrid from "./product/ProductGrid";
 import ScrollReveal from "./ScrollReveal";
-import {
-  getStorefrontProducts,
-  subscribeToProducts,
-} from "../utils/productStorage";
+import { getStorefrontProducts } from "../utils/storefrontCatalog";
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
   return (
@@ -23,13 +19,7 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
 }
 
 function CollectionSection() {
-  const [products, setProducts] = useState<Product[]>(() =>
-    getStorefrontProducts(),
-  );
-
-  useEffect(() => {
-    return subscribeToProducts(() => setProducts(getStorefrontProducts()));
-  }, []);
+  const products = getStorefrontProducts();
 
   const featuredProducts = collectionProducts
     .map((featuredProduct) =>

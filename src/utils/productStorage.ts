@@ -1,11 +1,11 @@
 import {
-  HIDE_PRODUCTS_WITHOUT_HOVER_IMAGE,
   products,
   type Product,
 } from "../data/products";
 
-export const PRODUCT_STORAGE_KEY = "nesta-products";
-export const PRODUCTS_UPDATED_EVENT = "productsUpdated";
+export const PRODUCT_STORAGE_KEY = "nesta-admin-products";
+export const PRODUCTS_UPDATED_EVENT = "adminProductsUpdated";
+const LEGACY_PRODUCT_STORAGE_KEY = "nesta-products";
 
 let cachedRaw: string | null | undefined;
 let cachedProducts: Product[] | null = null;
@@ -70,9 +70,13 @@ function invalidateCache(): void {
   cachedProducts = null;
 }
 
-/** Đọc danh sách sản phẩm, chỉ parse JSON khi dữ liệu lưu đã thay đổi. */
-export function getProducts(): Product[] {
-  if (!isBrowser()) return products;
+function cloneStoreProducts(): Product[] {
+  return JSON.parse(JSON.stringify(products)) as Product[];
+}
+
+/** Đọc danh mục riêng của quản trị, khởi tạo bằng bản sao dữ liệu mẫu. */
+export function getAdminProducts(): Product[] {
+  if (!isBrowser()) return cloneStoreProducts();
 
   try {
     const raw = window.localStorage.getItem(PRODUCT_STORAGE_KEY);
@@ -82,9 +86,24 @@ export function getProducts(): Product[] {
     }
 
     if (!raw) {
-      cachedRaw = raw;
-      cachedProducts = products;
-      return products;
+      const legacyRaw = window.localStorage.getItem(LEGACY_PRODUCT_STORAGE_KEY);
+      if (legacyRaw) {
+        const legacyProducts = normalizeProducts(
+          JSON.parse(legacyRaw) as unknown,
+        );
+
+        if (legacyProducts) {
+          const isolatedRaw = JSON.stringify(legacyProducts);
+          window.localStorage.setItem(PRODUCT_STORAGE_KEY, isolatedRaw);
+          cachedRaw = isolatedRaw;
+          cachedProducts = mergeStaticModels(legacyProducts);
+          return cachedProducts;
+        }
+      }
+
+      cachedRaw = null;
+      cachedProducts = cloneStoreProducts();
+      return cachedProducts;
     }
 
     const parsed: unknown = JSON.parse(raw);
@@ -92,29 +111,16 @@ export function getProducts(): Product[] {
 
     cachedRaw = raw;
 
-    cachedProducts = normalized ? mergeStaticModels(normalized) : products;
+    cachedProducts = normalized
+      ? mergeStaticModels(normalized)
+      : cloneStoreProducts();
 
     return cachedProducts;
   } catch (error) {
-    console.error("Không thể đọc danh sách sản phẩm NESTA:", error);
+    console.error("Không thể đọc danh mục sản phẩm quản trị NESTA:", error);
     invalidateCache();
-    return products;
+    return cloneStoreProducts();
   }
-}
-
-export function isProductVisibleOnStorefront(product: Product): boolean {
-  return (
-    !HIDE_PRODUCTS_WITHOUT_HOVER_IMAGE ||
-    Boolean(product.hoverImage?.trim())
-  );
-}
-
-export function getStorefrontProducts(): Product[] {
-  return getProducts().filter(isProductVisibleOnStorefront);
-}
-
-export function getProductById(productId: number): Product | undefined {
-  return getProducts().find((product) => product.id === productId);
 }
 
 function notifyProductsUpdated(): void {
@@ -123,7 +129,7 @@ function notifyProductsUpdated(): void {
   window.dispatchEvent(new CustomEvent(PRODUCTS_UPDATED_EVENT));
 }
 
-export function saveProducts(nextProducts: Product[]): boolean {
+export function saveAdminProducts(nextProducts: Product[]): boolean {
   if (!isBrowser()) return false;
 
   const normalized = normalizeProducts(nextProducts);
@@ -143,27 +149,27 @@ export function saveProducts(nextProducts: Product[]): boolean {
     notifyProductsUpdated();
     return true;
   } catch (error) {
-    console.error("Không thể lưu danh sách sản phẩm NESTA:", error);
+    console.error("Không thể lưu danh mục sản phẩm quản trị NESTA:", error);
     return false;
   }
 }
 
-export function addProduct(product: Product): boolean {
+export function addAdminProduct(product: Product): boolean {
   if (!isProduct(product)) return false;
 
-  const currentProducts = getProducts();
+  const currentProducts = getAdminProducts();
 
   if (currentProducts.some((item) => item.id === product.id)) {
     return false;
   }
 
-  return saveProducts([...currentProducts, product]);
+  return saveAdminProducts([...currentProducts, product]);
 }
 
-export function updateProduct(updatedProduct: Product): boolean {
+export function updateAdminProduct(updatedProduct: Product): boolean {
   if (!isProduct(updatedProduct)) return false;
 
-  const currentProducts = getProducts();
+  const currentProducts = getAdminProducts();
   const index = currentProducts.findIndex(
     (item) => item.id === updatedProduct.id,
   );
@@ -173,22 +179,22 @@ export function updateProduct(updatedProduct: Product): boolean {
   const nextProducts = [...currentProducts];
   nextProducts[index] = updatedProduct;
 
-  return saveProducts(nextProducts);
+  return saveAdminProducts(nextProducts);
 }
 
-export function deleteProduct(productId: number): boolean {
-  const currentProducts = getProducts();
+export function deleteAdminProduct(productId: number): boolean {
+  const currentProducts = getAdminProducts();
 
   if (!currentProducts.some((item) => item.id === productId)) {
     return false;
   }
 
-  return saveProducts(
+  return saveAdminProducts(
     currentProducts.filter((product) => product.id !== productId),
   );
 }
 
-export function subscribeToProducts(callback: () => void): () => void {
+export function subscribeToAdminProducts(callback: () => void): () => void {
   if (!isBrowser()) return () => {};
 
   const handleProductsUpdated = () => callback();
@@ -218,7 +224,7 @@ export function resetProducts(): boolean {
     notifyProductsUpdated();
     return true;
   } catch (error) {
-    console.error("Không thể đặt lại danh sách sản phẩm NESTA:", error);
+    console.error("Không thể đặt lại danh mục sản phẩm quản trị NESTA:", error);
     return false;
   }
 }

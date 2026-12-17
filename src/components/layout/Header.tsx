@@ -9,8 +9,7 @@ import { getCartProductCount } from "../../utils/cart";
 import { getCustomerSession } from "../../utils/customerAuth";
 import {
   getStorefrontProducts,
-  subscribeToProducts,
-} from "../../utils/productStorage";
+} from "../../utils/storefrontCatalog";
 
 type CategoryMenu = {
   name: string;
@@ -331,9 +330,7 @@ function SearchSuggestions({
 
 function Header() {
   const navigate = useNavigate();
-  const [products, setProducts] = useState<Product[]>(() =>
-    getStorefrontProducts(),
-  );
+  const products = getStorefrontProducts();
 
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isProductOpen, setIsProductOpen] = useState(false);
@@ -350,10 +347,6 @@ function Header() {
     useState<CustomerSession | null>(() => readCustomerSession());
 
   const [isAccountOpen, setIsAccountOpen] = useState(false);
-
-  useEffect(() => {
-    return subscribeToProducts(() => setProducts(getStorefrontProducts()));
-  }, []);
 
   useEffect(() => {
     const updateCustomerSession = () => {

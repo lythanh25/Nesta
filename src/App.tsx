@@ -1,5 +1,7 @@
-import { BrowserRouter, Route, Routes, Navigate } from "react-router-dom";
+import { useEffect } from "react";
+import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { FeedbackProvider } from "./components/feedback/FeedbackProvider";
+import { ensureAdminSeedData } from "./utils/adminData";
 
 import ScrollToTop from "./components/ScrollToTop";
 import MainLayout from "./components/layout/MainLayout";
@@ -16,6 +18,7 @@ import RequireAdmin from "./components/auth/RequireAdmin";
 import AdminLayout from "./components/layout/AdminLayout";
 
 import Dashboard from "./pages/Admin/Dashboard";
+import AdminLogin from "./pages/Admin/Login";
 import UserLogin from "./pages/Auth/Login";
 import UserRegister from "./pages/Auth/Register";
 
@@ -27,21 +30,20 @@ import AdminArticles from "./pages/Admin/AdminArticles";
 import AdminProfile from "./pages/Admin/AdminProfile";
 
 function App() {
+  useEffect(() => {
+    ensureAdminSeedData();
+  }, []);
+
   return (
     <FeedbackProvider>
       <BrowserRouter basename="/Nesta">
         <ScrollToTop />
 
         <Routes>
-          {/* Đăng nhập và đăng ký chung */}
+          {/* Đăng nhập và đăng ký khách hàng */}
           <Route path="/login" element={<UserLogin />} />
           <Route path="/register" element={<UserRegister />} />
-
-          {/* Chuyển đường dẫn đăng nhập Admin cũ về trang chung */}
-          <Route
-            path="/admin/login"
-            element={<Navigate to="/login" replace />}
-          />
+          <Route path="/admin/login" element={<AdminLogin />} />
 
           {/* Khu vực quản trị được bảo vệ */}
           <Route element={<RequireAdmin />}>

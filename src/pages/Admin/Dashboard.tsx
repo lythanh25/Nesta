@@ -8,8 +8,8 @@ import {
   type AdminOrder,
 } from "../../utils/adminData";
 import {
-  getStorefrontProducts,
-  subscribeToProducts,
+  getAdminProducts,
+  subscribeToAdminProducts,
 } from "../../utils/productStorage";
 
 type ChartMode = "orders" | "revenue";
@@ -45,7 +45,7 @@ function formatWeekday(date: Date): string {
 function Dashboard() {
   const [orders, setOrders] = useState<AdminOrder[]>([]);
   const [productCount, setProductCount] = useState(
-    () => getStorefrontProducts().length,
+    () => getAdminProducts().length,
   );
   const [chartMode, setChartMode] = useState<ChartMode>("orders");
   const [dateRange, setDateRange] = useState<DateRange>(7);
@@ -56,12 +56,12 @@ function Dashboard() {
 
     refresh();
 
-    window.addEventListener("ordersUpdated", refresh);
+    window.addEventListener("adminOrdersUpdated", refresh);
     window.addEventListener("adminDataUpdated", refresh);
     window.addEventListener("storage", refresh);
 
     return () => {
-      window.removeEventListener("ordersUpdated", refresh);
+      window.removeEventListener("adminOrdersUpdated", refresh);
       window.removeEventListener("adminDataUpdated", refresh);
       window.removeEventListener("storage", refresh);
     };
@@ -70,12 +70,12 @@ function Dashboard() {
   // Đồng bộ dữ liệu sản phẩm từ LocalStorage
   useEffect(() => {
     const refreshProducts = () => {
-      setProductCount(getStorefrontProducts().length);
+      setProductCount(getAdminProducts().length);
     };
 
     refreshProducts();
 
-    return subscribeToProducts(refreshProducts);
+    return subscribeToAdminProducts(refreshProducts);
   }, []);
 
   const completedOrders = useMemo(
@@ -188,7 +188,7 @@ function Dashboard() {
     },
     {
       title: "Quản lý khách hàng",
-      description: "Tra cứu danh sách tài khoản.",
+      description: "Quản lý hồ sơ trong khu vực quản trị.",
       path: "/admin/customers",
       icon: "♙",
     },
@@ -486,7 +486,7 @@ function Dashboard() {
                         Chưa có đơn hàng
                       </p>
                       <p className="mt-1 text-xs text-stone-400">
-                        Đơn hàng sẽ xuất hiện khi khách hoàn tất đặt hàng.
+                        Đơn hàng phía cửa hàng không đồng bộ vào khu vực này.
                       </p>
                     </td>
                   </tr>

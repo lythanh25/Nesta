@@ -6,11 +6,8 @@ import { useFeedback } from "../../components/feedback/useFeedback";
 import deleteIcon from "../../assets/Delete.svg";
 import { getSizePrice, type Product } from "../../data/products";
 import { getCartItems, saveCartItems, type CartItem } from "../../utils/cart";
-import { getStock, subscribeToStock, validateStock } from "../../utils/stock";
-import {
-  getProducts,
-  subscribeToProducts,
-} from "../../utils/productStorage";
+import { getStock, validateStock } from "../../utils/storefrontStock";
+import { getStorefrontCatalog } from "../../utils/storefrontCatalog";
 
 const SHIPPING_FEE = 30_000;
 
@@ -58,19 +55,7 @@ function CartHero() {
 function Cart() {
   const { toast } = useFeedback();
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
-  const [products, setProducts] = useState<Product[]>(() => getProducts());
-
-  const [stockVersion, setStockVersion] = useState(0);
-
-  useEffect(() => {
-    return subscribeToProducts(() => setProducts(getProducts()));
-  }, []);
-
-  useEffect(() => {
-    return subscribeToStock(() => {
-      setStockVersion((current) => current + 1);
-    });
-  }, []);
+  const products = getStorefrontCatalog();
 
   // =========================================================
   // LOAD CART
@@ -188,8 +173,6 @@ function Cart() {
   // =========================================================
   // CART PRODUCTS
   // =========================================================
-
-  void stockVersion;
 
   const cartProducts: CartProduct[] = cartItems.flatMap((item) => {
     const product = products.find(

@@ -9,7 +9,7 @@ import {
   type AdminOrder,
   type OrderStatus,
 } from "../../utils/adminData";
-import { getProducts } from "../../utils/productStorage";
+import { getAdminProducts } from "../../utils/productStorage";
 import {
   getStock,
   setMultipleStock,
@@ -97,12 +97,12 @@ function AdminOrders() {
   }, []);
 
   useEffect(() => {
-    window.addEventListener("ordersUpdated", loadOrders);
+    window.addEventListener("adminOrdersUpdated", loadOrders);
     window.addEventListener("adminDataUpdated", loadOrders);
     window.addEventListener("storage", loadOrders);
 
     return () => {
-      window.removeEventListener("ordersUpdated", loadOrders);
+      window.removeEventListener("adminOrdersUpdated", loadOrders);
       window.removeEventListener("adminDataUpdated", loadOrders);
       window.removeEventListener("storage", loadOrders);
     };
@@ -252,7 +252,7 @@ function AdminOrders() {
 
     // Kiểm tra và gộp các sản phẩm trùng ID + kích thước
     const quantityMap = new Map<string, StockUpdate>();
-    const currentProducts = getProducts();
+    const currentProducts = getAdminProducts();
 
     for (const item of targetOrder.items) {
       const product = currentProducts.find(
@@ -404,7 +404,7 @@ function AdminOrders() {
           </h1>
 
           <p className="mt-2 text-sm text-stone-500">
-            Theo dõi đơn đặt hàng và cập nhật tiến trình xử lý.
+            Theo dõi các đơn hàng được lưu riêng trong khu vực quản trị.
           </p>
         </div>
 

@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
 import Product3DViewer from "../../components/product/Product3DViewer";
@@ -11,10 +17,9 @@ import {
 } from "../../data/products";
 
 import {
-  getProducts,
+  getStorefrontCatalog,
   isProductVisibleOnStorefront,
-  subscribeToProducts,
-} from "../../utils/productStorage";
+} from "../../utils/storefrontCatalog";
 import {
   isProductFavorite,
   toggleProductFavorite,
@@ -29,7 +34,7 @@ import {
   getReviewSummary,
   type ProductReview,
 } from "../../utils/reviews";
-import { getStock, subscribeToStock, validateStock } from "../../utils/stock";
+import { getStock, validateStock } from "../../utils/storefrontStock";
 
 // import type { Product } from "../../data/products";
 
@@ -40,20 +45,7 @@ import { getStock, subscribeToStock, validateStock } from "../../utils/stock";
 function ProductDetail() {
   const { id } = useParams();
 
-  const [products, setProducts] = useState<Product[]>(() => getProducts());
-
-  useEffect(() => {
-    const refreshProducts = () => {
-      setProducts(getProducts());
-    };
-
-    const unsubscribe = subscribeToProducts(refreshProducts);
-
-    // Đồng bộ lại dữ liệu khi component được khởi tạo.
-    refreshProducts();
-
-    return unsubscribe;
-  }, []);
+  const products = getStorefrontCatalog();
 
   const product = products.find((item) => item.id === Number(id));
 
@@ -135,23 +127,12 @@ function ProductDetailContent({
     undefined,
   );
 
-  const [stockVersion, setStockVersion] = useState(0);
-
-  useEffect(() => {
-    return subscribeToStock(() => {
-      setStockVersion((current) => current + 1);
-    });
-  }, []);
-
   const selectedSizeStock =
     product.sizes && product.sizes.length > 0
       ? selectedSize
         ? getStock(product.id, selectedSize)
         : undefined
       : getStock(product.id);
-
-  // Đảm bảo component cập nhật khi tồn kho thay đổi.
-  void stockVersion;
 
   const [isFavorite, setIsFavorite] = useState(function () {
     return isProductFavorite(product.id);
@@ -177,6 +158,8 @@ function ProductDetailContent({
   const [reviewRating, setReviewRating] = useState(5);
   const [reviewComment, setReviewComment] = useState("");
   const [showReviewForm, setShowReviewForm] = useState(false);
+  const [showReviewDetails, setShowReviewDetails] = useState(false);
+  const reviewDetailsButtonRef = useRef<HTMLButtonElement>(null);
   const [reviewError, setReviewError] = useState("");
   const [reviewSuccess, setReviewSuccess] = useState("");
 
@@ -186,6 +169,27 @@ function ProductDetailContent({
     setMyReview(getMyProductReview(product.id));
     setCanWriteReview(canReviewProduct(product.id));
   }, [product.id]);
+
+  useEffect(() => {
+    if (!showReviewDetails) return;
+
+    const detailsButton = reviewDetailsButtonRef.current;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setShowReviewDetails(false);
+      }
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+      detailsButton?.focus();
+    };
+  }, [showReviewDetails]);
 
   useEffect(() => {
     function handleReviewsUpdated() {
@@ -207,21 +211,21 @@ function ProductDetailContent({
       if (
         event.key === null ||
         event.key === "nesta-reviews" ||
-        event.key?.startsWith("nesta-orders:") ||
-        event.key === "customer-session"
+        event.key?.startsWith("nesta-customer-orders:") ||
+        event.key === "nesta-user-session"
       ) {
         handleReviewsUpdated();
       }
     }
 
     window.addEventListener("reviewsUpdated", handleReviewsUpdated);
-    window.addEventListener("ordersUpdated", handleOrdersUpdated);
+    window.addEventListener("customerOrdersUpdated", handleOrdersUpdated);
     window.addEventListener("customerAuthUpdated", handleAuthUpdated);
     window.addEventListener("storage", handleStorage);
 
     return () => {
       window.removeEventListener("reviewsUpdated", handleReviewsUpdated);
-      window.removeEventListener("ordersUpdated", handleOrdersUpdated);
+      window.removeEventListener("customerOrdersUpdated", handleOrdersUpdated);
       window.removeEventListener("customerAuthUpdated", handleAuthUpdated);
       window.removeEventListener("storage", handleStorage);
     };
@@ -426,10 +430,10 @@ function ProductDetailContent({
     }
 
     // Lưu sản phẩm vào giỏ hàng riêng của tài khoản hiện tại.
-    const success = addCartItem(product.id, selectedSize, quantity);
+    const result = addCartItem(product.id, selectedSize, quantity);
 
-    if (!success) {
-      toast("Không thể thêm sản phẩm vào giỏ hàng. Vui lòng thử lại.", "error");
+    if (!result.success) {
+      toast(result.message, result.reason === "stock" ? "warning" : "error");
       return;
     }
 
@@ -1147,20 +1151,39 @@ function ProductDetailContent({
                       </p>
                     </div>
 
-                    {canWriteReview && !myReview && (
+                    <div className="flex flex-wrap gap-3">
                       <button
+                        ref={reviewDetailsButtonRef}
                         type="button"
-                        onClick={() => {
-                          setShowReviewForm((current) => !current);
-                          setReviewError("");
-                          setReviewSuccess("");
-                        }}
+                        aria-expanded={showReviewDetails}
+                        onClick={() => setShowReviewDetails(true)}
                         className="border border-[#3b2f25] px-6 py-3 text-sm text-[#3b2f25] transition hover:bg-[#3b2f25] hover:text-white"
                       >
-                        {showReviewForm ? "Đóng biểu mẫu" : "Viết đánh giá"}
+                        Xem chi tiết
                       </button>
-                    )}
+
+                      {canWriteReview && !myReview && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowReviewForm((current) => !current);
+                            setReviewError("");
+                            setReviewSuccess("");
+                          }}
+                          className="border border-[#3b2f25] bg-[#3b2f25] px-6 py-3 text-sm text-white transition hover:bg-[#594638]"
+                        >
+                          {showReviewForm ? "Đóng biểu mẫu" : "Viết đánh giá"}
+                        </button>
+                      )}
+                    </div>
                   </div>
+
+                  {reviews.some((review) => review.isSample) && (
+                    <p className="mt-5 text-sm text-[#806b56]">
+                      Đánh giá mẫu dùng để minh họa giao diện, không phải đánh
+                      giá thực từ khách hàng.
+                    </p>
+                  )}
 
                   {!getCustomerSession() && (
                     <p className="mt-5 text-sm leading-6 text-[#806b56]">
@@ -1264,45 +1287,98 @@ function ProductDetailContent({
                   )}
                 </div>
 
-                <div className="mt-5 space-y-4">
-                  {reviews.map((review) => (
-                    <article
-                      key={review.id}
-                      className="border border-[#ded7d0] bg-white p-5"
+                {showReviewDetails && (
+                  <div
+                    className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/50 p-4"
+                    onMouseDown={(event) => {
+                      if (event.target === event.currentTarget) {
+                        setShowReviewDetails(false);
+                      }
+                    }}
+                  >
+                    <section
+                      id="product-review-details"
+                      role="dialog"
+                      aria-modal="true"
+                      aria-labelledby="product-review-details-title"
+                      className="flex max-h-[85vh] w-full max-w-3xl flex-col border border-[#ded7d0] bg-[#f7f1ed] shadow-2xl"
                     >
-                      <div className="flex flex-wrap items-start justify-between gap-3">
+                      <header className="flex items-start justify-between gap-4 border-b border-[#ded7d0] bg-white px-5 py-4 sm:px-7">
                         <div>
-                          <p className="font-medium text-[#2d261f]">
-                            {review.customerName}
+                          <p className="text-[10px] uppercase tracking-[0.18em] text-[#8c7a69]">
+                            Chi tiết đánh giá
                           </p>
-                          <p className="mt-1 text-xs text-[#806b56]">
-                            {new Date(review.createdAt).toLocaleDateString(
-                              "vi-VN",
-                            )}
+                          <h3
+                            id="product-review-details-title"
+                            className="mt-1 text-lg font-semibold text-[#2d261f]"
+                          >
+                            Đánh giá {product.name}
+                          </h3>
+                          <p className="mt-1 text-sm text-[#806b56]">
+                            {reviewSummary.average.toFixed(1)} / 5 ·{" "}
+                            {reviewSummary.count} đánh giá
                           </p>
                         </div>
 
-                        <span
-                          className="tracking-wide text-[#b18a45]"
-                          aria-label={`${review.rating} trên 5 sao`}
+                        <button
+                          type="button"
+                          onClick={() => setShowReviewDetails(false)}
+                          aria-label="Đóng chi tiết đánh giá"
+                          className="flex h-9 w-9 shrink-0 items-center justify-center border border-[#ded7d0] text-xl leading-none text-[#3b2f25] transition hover:bg-[#f1e9e2]"
                         >
-                          {"★".repeat(review.rating)}
-                          {"☆".repeat(5 - review.rating)}
-                        </span>
+                          ×
+                        </button>
+                      </header>
+
+                      <div className="space-y-4 overflow-y-auto p-5 sm:p-7">
+                        {reviews.map((review) => (
+                          <article
+                            key={review.id}
+                            className="border border-[#ded7d0] bg-white p-5"
+                          >
+                            <div className="flex flex-wrap items-start justify-between gap-3">
+                              <div>
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <p className="font-medium text-[#2d261f]">
+                                    {review.customerName}
+                                  </p>
+                                  {review.isSample && (
+                                    <span className="border border-[#ded7d0] px-2 py-0.5 text-[10px] uppercase tracking-wide text-[#806b56]">
+                                      Mẫu minh họa
+                                    </span>
+                                  )}
+                                </div>
+                                <p className="mt-1 text-xs text-[#806b56]">
+                                  {new Date(review.createdAt).toLocaleDateString(
+                                    "vi-VN",
+                                  )}
+                                </p>
+                              </div>
+
+                              <span
+                                className="tracking-wide text-[#b18a45]"
+                                aria-label={`${review.rating} trên 5 sao`}
+                              >
+                                {"★".repeat(review.rating)}
+                                {"☆".repeat(5 - review.rating)}
+                              </span>
+                            </div>
+
+                            <p className="mt-4 whitespace-pre-wrap text-sm leading-7 text-[#6f6257]">
+                              {review.comment}
+                            </p>
+                          </article>
+                        ))}
+
+                        {reviews.length === 0 && (
+                          <p className="py-4 text-sm text-[#806b56]">
+                            Sản phẩm chưa có đánh giá nào.
+                          </p>
+                        )}
                       </div>
-
-                      <p className="mt-4 whitespace-pre-wrap text-sm leading-7 text-[#6f6257]">
-                        {review.comment}
-                      </p>
-                    </article>
-                  ))}
-
-                  {reviews.length === 0 && (
-                    <p className="py-4 text-sm text-[#806b56]">
-                      Sản phẩm chưa có đánh giá nào.
-                    </p>
-                  )}
-                </div>
+                    </section>
+                  </div>
+                )}
               </div>
             </div>
           </div>

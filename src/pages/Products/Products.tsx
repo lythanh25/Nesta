@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import ProductGrid from "../../components/product/ProductGrid";
@@ -6,15 +5,11 @@ import {
   getProductMaterials,
   getProductRooms,
   productMaterials,
-  type Product,
   type ProductMaterial,
   type ProductRoom,
 } from "../../data/products";
-import {
-  getStorefrontProducts,
-  subscribeToProducts,
-} from "../../utils/productStorage";
-import { getAllStock, subscribeToStock } from "../../utils/stock";
+import { getStorefrontProducts } from "../../utils/storefrontCatalog";
+import { getAllStorefrontStock } from "../../utils/storefrontStock";
 
 import Living from "../../assets/images/spaces/living-room.jpg";
 import Bedroom from "../../assets/images/spaces/bedroom.jpg";
@@ -104,24 +99,8 @@ function formatPrice(value: number): string {
 function Products() {
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const [products, setProducts] = useState<Product[]>(() =>
-    getStorefrontProducts(),
-  );
-  const [stockMap, setStockMap] = useState(() => getAllStock());
-
-  useEffect(() => {
-    const refreshProducts = () => {
-      setProducts(getStorefrontProducts());
-    };
-
-    const unsubscribe = subscribeToProducts(refreshProducts);
-
-    return unsubscribe;
-  }, []);
-
-  useEffect(() => {
-    return subscribeToStock(() => setStockMap(getAllStock()));
-  }, []);
+  const products = getStorefrontProducts();
+  const stockMap = getAllStorefrontStock();
 
   // =========================================================
   // URL PARAMETERS

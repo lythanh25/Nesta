@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import type { Product } from "../../data/products";
 import { setMultipleStock, type StockUpdate } from "../../utils/stock";
-import { updateProduct } from "../../utils/productStorage";
+import { updateAdminProduct } from "../../utils/productStorage";
 
 type Props = {
   product: Product;
@@ -121,7 +121,7 @@ export default function AdminProductStockModal({
         : {}),
     };
 
-    if (!updateProduct(updatedProduct)) {
+    if (!updateAdminProduct(updatedProduct)) {
       setSaving(false);
       setError(
         "Tồn kho đã được cập nhật nhưng không thể lưu thông tin sản phẩm. Vui lòng kiểm tra lại.",

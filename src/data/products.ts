@@ -312,7 +312,10 @@ export const products: Product[] = [
       "Bảo hành": "12 tháng",
     },
 
-    sizes: [createSize("1m6", 160, 200, 100), createSize("1m8", 180, 200, 100)],
+    sizes: [
+      createSize("1m6", 160, 200, 100, undefined, 0),
+      createSize("1m8", 180, 200, 100, undefined, 0),
+    ],
 
     model3D: getModel("Bed_2.glb"),
   },
@@ -556,6 +559,8 @@ export const products: Product[] = [
     id: 10,
     name: "Dikkies Closet",
     price: 6000000,
+    inStock: false,
+    stock: 0,
 
     category: "Tủ",
     subcategory: "Tủ quần áo",
@@ -579,9 +584,9 @@ export const products: Product[] = [
     },
 
     sizes: [
-      createSize("100 cm", 100, 60, 200),
-      createSize("120 cm", 120, 60, 200),
-      createSize("140 cm", 140, 60, 200),
+      createSize("100 cm", 100, 60, 200, undefined, 0),
+      createSize("120 cm", 120, 60, 200, undefined, 0),
+      createSize("140 cm", 140, 60, 200, undefined, 0),
     ],
   },
 
@@ -802,6 +807,8 @@ export const products: Product[] = [
     id: 20,
     name: "Classic Table Lamp",
     price: 1850000,
+    inStock: false,
+    stock: 0,
 
     category: "Đèn",
     subcategory: "Đèn bàn",
@@ -826,8 +833,8 @@ export const products: Product[] = [
     },
 
     sizes: [
-      createSize("Tiêu chuẩn", 30, 30, 55, 1850000),
-      createSize("Lớn", 35, 35, 65, 2300000),
+      createSize("Tiêu chuẩn", 30, 30, 55, 1850000, 0),
+      createSize("Lớn", 35, 35, 65, 2300000, 0),
     ],
   },
 
@@ -1146,6 +1153,8 @@ export const products: Product[] = [
     id: 30,
     name: "Antique Decorative Shield",
     price: 4800000,
+    inStock: false,
+    stock: 0,
 
     category: "Trang trí",
     subcategory: "Đồ trang trí cổ điển",
@@ -1170,8 +1179,8 @@ export const products: Product[] = [
     },
 
     sizes: [
-      createSize("60 cm", 60, 8, 60, 4800000),
-      createSize("80 cm", 80, 10, 80, 6200000),
+      createSize("60 cm", 60, 8, 60, 4800000, 0),
+      createSize("80 cm", 80, 10, 80, 6200000, 0),
     ],
   },
 
@@ -1355,7 +1364,8 @@ export const products: Product[] = [
     name: "Giường 1",
     price: 5000000,
     originalPrice: 6000000,
-    inStock: true,
+    inStock: false,
+    stock: 0,
     category: "Giường",
     subcategory: "Giường ngủ",
     rooms: ["Phòng ngủ"],
@@ -1373,9 +1383,9 @@ export const products: Product[] = [
       "Bảo hành": "12 tháng",
     },
     sizes: [
-      createSize("1m6", 160, 200, 100),
-      createSize("1m8", 180, 200, 100),
-      createSize("2m0", 200, 200, 100),
+      createSize("1m6", 160, 200, 100, undefined, 0),
+      createSize("1m8", 180, 200, 100, undefined, 0),
+      createSize("2m0", 200, 200, 100, undefined, 0),
     ],
     model3D: legacyBedModel,
   },
@@ -1658,7 +1668,8 @@ export const products: Product[] = [
  * - Sản phẩm có sizes: quản lý tồn kho riêng từng kích thước.
  * - Sản phẩm không có sizes: dùng product.stock.
  * - DEFAULT_INITIAL_STOCK và DEFAULT_SIZE_STOCK chỉ là dữ liệu mẫu.
- * - Tồn kho thực tế trong localStorage sẽ được stock.ts quản lý.
+ * - Danh mục cửa hàng dùng các giá trị này như tồn kho mẫu độc lập.
+ * - Tồn kho quản trị được lưu riêng trong stock.ts.
  */
 const DEFAULT_INITIAL_STOCK = 10;
 const DEFAULT_SIZE_STOCK = 5;

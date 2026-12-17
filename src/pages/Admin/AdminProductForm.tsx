@@ -8,9 +8,9 @@ import {
   type ProductSize,
 } from "../../data/products";
 import {
-  addProduct,
-  getProducts,
-  updateProduct,
+  addAdminProduct,
+  getAdminProducts,
+  updateAdminProduct,
 } from "../../utils/productStorage";
 import {
   getStock,
@@ -223,7 +223,7 @@ export default function AdminProductForm({
       .map((image) => image.trim())
       .filter(Boolean);
 
-    const existingProducts = getProducts();
+    const existingProducts = getAdminProducts();
 
     const id =
       product?.id ??
@@ -279,8 +279,8 @@ export default function AdminProductForm({
 
     try {
       const saved = isEditing
-        ? updateProduct(nextProduct)
-        : addProduct(nextProduct);
+        ? updateAdminProduct(nextProduct)
+        : addAdminProduct(nextProduct);
 
       if (!saved) {
         setError(

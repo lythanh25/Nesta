@@ -1,5 +1,5 @@
 import { getCustomerSession } from "./customerAuth";
-import { validateStock } from "./stock";
+import { validateStock } from "./storefrontStock";
 
 const CART_STORAGE_KEY = "nesta-cart";
 
@@ -8,6 +8,14 @@ export type CartItem = {
   size?: string;
   quantity: number;
 };
+
+export type AddCartItemResult =
+  | { success: true }
+  | {
+      success: false;
+      reason: "authentication" | "invalid" | "stock" | "storage";
+      message: string;
+    };
 
 function getUserCartKey(userId: string): string {
   return `${CART_STORAGE_KEY}:${userId}`;
@@ -121,17 +129,28 @@ export function addCartItem(
   productId: number,
   size?: string,
   quantity = 1,
-): boolean {
+): AddCartItemResult {
   const session = getCustomerSession();
 
+  if (!session) {
+    return {
+      success: false,
+      reason: "authentication",
+      message: "Vui lòng đăng nhập để thêm sản phẩm vào giỏ hàng.",
+    };
+  }
+
   if (
-    !session ||
     !Number.isInteger(productId) ||
     productId <= 0 ||
     !Number.isInteger(quantity) ||
     quantity < 1
   ) {
-    return false;
+    return {
+      success: false,
+      reason: "invalid",
+      message: "Thông tin sản phẩm hoặc số lượng không hợp lệ.",
+    };
   }
 
   const items = getCartItems();
@@ -152,11 +171,33 @@ export function addCartItem(
     (item) => item.productId === productId && item.size === size,
   );
 
-  if (!nextItem || !validateStock(productId, nextItem.quantity, size).valid) {
-    return false;
+  if (!nextItem) {
+    return {
+      success: false,
+      reason: "invalid",
+      message: "Không tìm thấy sản phẩm trong giỏ hàng.",
+    };
   }
 
-  return saveCartItems(nextItems);
+  const validation = validateStock(productId, nextItem.quantity, size);
+
+  if (!validation.valid) {
+    return {
+      success: false,
+      reason: "stock",
+      message: validation.message ?? "Sản phẩm hiện không đủ hàng.",
+    };
+  }
+
+  if (!saveCartItems(nextItems)) {
+    return {
+      success: false,
+      reason: "storage",
+      message: "Không thể lưu giỏ hàng trên trình duyệt. Vui lòng thử lại.",
+    };
+  }
+
+  return { success: true };
 }
 
 /**

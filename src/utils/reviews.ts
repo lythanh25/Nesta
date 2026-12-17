@@ -1,7 +1,8 @@
 import { getCustomerSession } from "./customerAuth";
+import { readCustomerOrders } from "./customerOrders";
+import { sampleProductReviews } from "../data/sampleReviews";
 
 const REVIEWS_STORAGE_KEY = "nesta-reviews";
-const ORDERS_STORAGE_KEY = "nesta-orders";
 
 export type ProductReview = {
   id: string;
@@ -11,6 +12,7 @@ export type ProductReview = {
   rating: number;
   comment: string;
   createdAt: string;
+  isSample?: boolean;
 };
 
 type ReviewOrderItem = {
@@ -22,7 +24,7 @@ type ReviewOrder = {
   items?: ReviewOrderItem[];
 };
 
-function readReviews(): ProductReview[] {
+function readStoredReviews(): ProductReview[] {
   try {
     const raw = localStorage.getItem(REVIEWS_STORAGE_KEY);
     if (!raw) return [];
@@ -34,16 +36,17 @@ function readReviews(): ProductReview[] {
   }
 }
 
-function readUserOrders(userId: string): ReviewOrder[] {
-  try {
-    const raw = localStorage.getItem(`${ORDERS_STORAGE_KEY}:${userId}`);
-    if (!raw) return [];
+function readReviews(): ProductReview[] {
+  return [...sampleProductReviews, ...readStoredReviews()];
+}
 
-    const parsed: unknown = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as ReviewOrder[]) : [];
-  } catch {
-    return [];
-  }
+function readUserOrders(userId: string): ReviewOrder[] {
+  const session = getCustomerSession();
+  if (!session || session.id !== userId) return [];
+
+  return readCustomerOrders(userId, session.email).filter(
+    (order): order is ReviewOrder => typeof order === "object" && order !== null,
+  );
 }
 
 export function getProductReviews(productId: number): ProductReview[] {
@@ -140,11 +143,11 @@ export function addProductReview(
     createdAt: new Date().toISOString(),
   };
 
-  const reviews = readReviews();
+  const reviews = readStoredReviews();
 
   // Kiểm tra lần nữa trước khi lưu.
   if (
-    reviews.some(
+    readReviews().some(
       (item) => item.productId === productId && item.userId === session.id,
     )
   ) {

@@ -16,9 +16,8 @@ import { getCustomerSession } from "../../utils/customerAuth";
 import {
   getStock,
   isInStock,
-  subscribeToStock,
   validateStock,
-} from "../../utils/stock";
+} from "../../utils/storefrontStock";
 
 type ProductCardProps = {
   product: Product;
@@ -95,27 +94,10 @@ function ProductCard({ product, compact = false }: ProductCardProps) {
   // STOCK
   // =====================================================
 
-  const [stockAvailable, setStockAvailable] = useState(() =>
+  const stockAvailable =
     hasSizes
       ? product.sizes!.some((size) => getStock(product.id, size.label) > 0)
-      : isInStock(product.id),
-  );
-
-  useEffect(() => {
-    function refreshStock() {
-      const available = product.sizes?.length
-        ? product.sizes.some((size) => getStock(product.id, size.label) > 0)
-        : isInStock(product.id);
-
-      setStockAvailable(available);
-    }
-
-    refreshStock();
-
-    return subscribeToStock(() => {
-      refreshStock();
-    });
-  }, [product.id, product.sizes]);
+      : isInStock(product.id);
 
   // =====================================================
   // ADD TO CART
@@ -151,10 +133,10 @@ function ProductCard({ product, compact = false }: ProductCardProps) {
       return;
     }
 
-    const success = addCartItem(product.id, undefined, 1);
+    const result = addCartItem(product.id, undefined, 1);
 
-    if (!success) {
-      toast("Không thể thêm sản phẩm vào giỏ hàng. Vui lòng thử lại.", "error");
+    if (!result.success) {
+      toast(result.message, result.reason === "stock" ? "warning" : "error");
       return;
     }
 

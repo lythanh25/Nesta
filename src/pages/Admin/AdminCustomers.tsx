@@ -3,13 +3,12 @@ import {
   ADMIN_STORAGE_KEYS,
   readCustomers,
   writeStorage,
+  type AdminCustomer,
+  type AdminCustomerDeactivationRecord,
 } from "../../utils/adminData";
-import type {
-  Customer,
-  CustomerDeactivationRecord,
-} from "../../utils/customerAuth";
 import { useFeedback } from "../../components/feedback/useFeedback";
 
+type Customer = AdminCustomer;
 type CustomerFilter = "all" | "active" | "inactive";
 
 function normalizeText(value: string): string {
@@ -81,12 +80,10 @@ function AdminCustomers() {
   }, []);
 
   useEffect(() => {
-    window.addEventListener("customerAuthUpdated", loadCustomers);
     window.addEventListener("adminDataUpdated", loadCustomers);
     window.addEventListener("storage", loadCustomers);
 
     return () => {
-      window.removeEventListener("customerAuthUpdated", loadCustomers);
       window.removeEventListener("adminDataUpdated", loadCustomers);
       window.removeEventListener("storage", loadCustomers);
     };
@@ -128,16 +125,13 @@ function AdminCustomers() {
 
   const clearSearch = () => setKeyword("");
 
-  // Lưu danh sách khách hàng và đồng bộ trạng thái tài khoản.
+  // Lưu riêng danh sách hồ sơ khách hàng của khu vực quản trị.
   const saveCustomers = (updatedCustomers: Customer[]): boolean => {
-    const saved = writeStorage(ADMIN_STORAGE_KEYS.users, updatedCustomers);
+    const saved = writeStorage(ADMIN_STORAGE_KEYS.customers, updatedCustomers);
 
     if (!saved) return false;
 
     setCustomers(updatedCustomers);
-
-    window.dispatchEvent(new Event("customerAuthUpdated"));
-    window.dispatchEvent(new Event("adminDataUpdated"));
 
     return true;
   };
@@ -190,7 +184,7 @@ function AdminCustomers() {
 
       const now = new Date().toISOString();
 
-      const history: CustomerDeactivationRecord[] = [
+      const history: AdminCustomerDeactivationRecord[] = [
         ...(target.deactivationHistory ?? []),
         {
           reason,
@@ -218,24 +212,6 @@ function AdminCustomers() {
         return;
       }
 
-      // Nếu tài khoản đang đăng nhập trên trình duyệt hiện tại,
-      // kết thúc phiên đăng nhập nhưng không xóa hồ sơ hoặc địa chỉ.
-      try {
-        const sessionRaw = localStorage.getItem("nesta-user-session");
-
-        if (sessionRaw) {
-          const session = JSON.parse(sessionRaw) as {
-            user?: { id?: string };
-          };
-
-          if (session.user?.id === customerId) {
-            localStorage.removeItem("nesta-user-session");
-          }
-        }
-      } catch {
-        // Không ảnh hưởng đến việc cập nhật trạng thái tài khoản.
-      }
-
       setSelectedCustomer((current) =>
         current?.id === customerId
           ? {
@@ -252,7 +228,7 @@ function AdminCustomers() {
       setDeactivationReason("");
 
       toast(
-        `Đã ngừng hoạt động tài khoản ${target.email}. Thông tin và lịch sử đơn hàng được giữ nguyên.`,
+        `Đã cập nhật trạng thái hồ sơ quản trị ${target.email}.`,
         "success",
       );
     } finally {
@@ -268,7 +244,7 @@ function AdminCustomers() {
       title: "Kích hoạt lại tài khoản?",
       message:
         `Bạn có muốn kích hoạt lại tài khoản "${customer.fullName}" không?\n\n` +
-        "Khách hàng sẽ có thể đăng nhập và sử dụng tài khoản trở lại. " +
+        "Hồ sơ khách hàng trong khu vực quản trị sẽ được đánh dấu hoạt động. " +
         "Lịch sử ngừng hoạt động trước đó vẫn được lưu giữ.",
       confirmText: "Kích hoạt lại",
       danger: false,
@@ -331,16 +307,16 @@ function AdminCustomers() {
 
   const statCards = [
     {
-      label: "Tổng tài khoản",
+      label: "Tổng hồ sơ",
       value: customerStats.total,
-      description: "Tổng số khách hàng đã đăng ký",
+      description: "Tổng số hồ sơ trong khu vực quản trị",
       color: "text-[#2d261f]",
       icon: "♙",
     },
     {
       label: "Đang hoạt động",
       value: customerStats.active,
-      description: "Có thể đăng nhập và mua sắm",
+      description: "Hồ sơ đang hoạt động trong khu vực quản trị",
       color: "text-green-700",
       icon: "✓",
     },
@@ -367,7 +343,8 @@ function AdminCustomers() {
           </h1>
 
           <p className="mt-2 text-sm text-stone-500">
-            Tra cứu thông tin và quản lý trạng thái tài khoản khách hàng.
+            Quản lý hồ sơ riêng của khu vực quản trị; tài khoản khách hàng phía
+            cửa hàng không đồng bộ vào đây.
           </p>
         </div>
 
@@ -592,13 +569,13 @@ function AdminCustomers() {
 
                     <p className="mt-3 font-medium text-stone-600">
                       {customers.length === 0
-                        ? "Chưa có khách hàng đăng ký"
+                        ? "Chưa có hồ sơ khách hàng quản trị"
                         : "Không tìm thấy khách hàng"}
                     </p>
 
                     <p className="mt-1 text-sm text-stone-400">
                       {customers.length === 0
-                        ? "Thông tin khách hàng sẽ xuất hiện tại đây khi có tài khoản đăng ký."
+                        ? "Tài khoản khách hàng phía cửa hàng không tự đồng bộ vào danh sách này."
                         : "Hãy thử từ khóa khác hoặc thay đổi bộ lọc trạng thái."}
                     </p>
 
@@ -946,9 +923,8 @@ function AdminCustomers() {
               {/* Lưu ý */}
               <div className="rounded-xl border border-amber-100 bg-amber-50 p-4">
                 <p className="text-xs leading-5 text-amber-800">
-                  Mật khẩu khách hàng không được hiển thị trong trang quản trị.
-                  Việc thay đổi trạng thái tài khoản không làm mất thông tin cá
-                  nhân hoặc lịch sử đơn hàng.
+                  Hồ sơ trong trang này được lưu riêng. Việc thay đổi trạng thái
+                  không ảnh hưởng đến tài khoản hoặc đơn hàng phía cửa hàng.
                 </p>
               </div>
 

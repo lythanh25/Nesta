@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   ADMIN_STORAGE_KEYS,
-  readStorage,
+  readEmployees,
   writeStorage,
   type AdminEmployee,
 } from "../../utils/adminData";
@@ -52,7 +52,7 @@ function AdminEmployees() {
   const { toast, confirm } = useFeedback();
 
   const [employees, setEmployees] = useState<AdminEmployee[]>(() =>
-    readStorage<AdminEmployee[]>(ADMIN_STORAGE_KEYS.employees, []),
+    readEmployees(),
   );
 
   const [keyword, setKeyword] = useState("");
@@ -64,9 +64,7 @@ function AdminEmployees() {
 
   useEffect(() => {
     const refresh = () => {
-      setEmployees(
-        readStorage<AdminEmployee[]>(ADMIN_STORAGE_KEYS.employees, []),
-      );
+      setEmployees(readEmployees());
     };
 
     window.addEventListener("adminDataUpdated", refresh);

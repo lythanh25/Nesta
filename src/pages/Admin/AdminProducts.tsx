@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  getStorefrontProducts,
-  subscribeToProducts,
-  updateProduct,
+  getAdminProducts,
+  subscribeToAdminProducts,
+  updateAdminProduct,
 } from "../../utils/productStorage";
 import { getAllStock, subscribeToStock } from "../../utils/stock";
 import { productCategories, type Product } from "../../data/products";
@@ -85,7 +85,7 @@ export default function AdminProducts() {
   const { toast, confirm } = useFeedback();
 
   const [products, setProducts] = useState<Product[]>(() =>
-    getStorefrontProducts(),
+    getAdminProducts(),
   );
   const [stockMap, setStockMap] = useState(() => getAllStock());
 
@@ -98,7 +98,7 @@ export default function AdminProducts() {
   const [showForm, setShowForm] = useState(false);
 
   const refreshProducts = useCallback(() => {
-    setProducts(getStorefrontProducts());
+    setProducts(getAdminProducts());
   }, []);
 
   const refreshStock = useCallback(() => {
@@ -106,7 +106,7 @@ export default function AdminProducts() {
   }, []);
 
   useEffect(() => {
-    const unsubscribeProducts = subscribeToProducts(refreshProducts);
+    const unsubscribeProducts = subscribeToAdminProducts(refreshProducts);
     const unsubscribeStock = subscribeToStock(refreshStock);
 
     return () => {
@@ -174,7 +174,7 @@ export default function AdminProducts() {
       discontinued: !isDiscontinued,
     };
 
-    if (!updateProduct(updatedProduct)) {
+    if (!updateAdminProduct(updatedProduct)) {
       toast(
         "Không thể cập nhật trạng thái sản phẩm. Vui lòng thử lại.",
         "error",

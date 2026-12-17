@@ -1,4 +1,5 @@
-const USERS_KEY = "nesta-demo-users";
+const USERS_KEY = "nesta-customer-users";
+const LEGACY_USERS_KEY = "nesta-demo-users";
 const SESSION_KEY = "nesta-user-session";
 const PROFILE_KEY = "nesta-profile";
 const ADDRESS_KEY = "nesta-address";
@@ -47,10 +48,19 @@ type AuthResult = { success: true } | { success: false; message: string };
 function readUsers(): Customer[] {
   try {
     const value = localStorage.getItem(USERS_KEY);
-    if (!value) return [];
+    if (value) {
+      const parsed: unknown = JSON.parse(value);
+      return Array.isArray(parsed) ? (parsed as Customer[]) : [];
+    }
 
-    const parsed: unknown = JSON.parse(value);
-    return Array.isArray(parsed) ? (parsed as Customer[]) : [];
+    const legacyValue = localStorage.getItem(LEGACY_USERS_KEY);
+    if (!legacyValue) return [];
+
+    const legacyUsers: unknown = JSON.parse(legacyValue);
+    if (!Array.isArray(legacyUsers)) return [];
+
+    localStorage.setItem(USERS_KEY, JSON.stringify(legacyUsers));
+    return legacyUsers as Customer[];
   } catch {
     return [];
   }

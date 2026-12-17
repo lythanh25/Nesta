@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 
-import { isAdminAccountEmail, loginAdmin } from "../../utils/adminAuth";
 import { loginCustomer } from "../../utils/customerAuth";
 import { useFeedback } from "../../components/feedback/useFeedback";
 
@@ -10,9 +9,6 @@ function Login() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const adminDestination = location.state?.from?.pathname?.startsWith("/admin")
-    ? location.state.from.pathname
-    : "/admin";
   const requestedCustomerPath = location.state?.from?.pathname;
   const customerDestination =
     typeof requestedCustomerPath === "string" &&
@@ -37,24 +33,6 @@ function Login() {
       return;
     }
 
-    // Luồng đăng nhập Admin.
-    if (isAdminAccountEmail(normalizedEmail)) {
-      const success = loginAdmin(normalizedEmail, password);
-
-      if (!success) {
-        setError("Email hoặc mật khẩu quản trị không chính xác.");
-        return;
-      }
-
-      toast(
-        "Đăng nhập quản trị thành công. Chào mừng đến với NESTA!",
-        "success",
-      );
-      navigate(adminDestination, { replace: true });
-      return;
-    }
-
-    // Luồng đăng nhập khách hàng.
     const result = loginCustomer(normalizedEmail, password);
 
     if (!result.success) {

@@ -6,7 +6,7 @@ import { newProducts } from "../data/products";
 import { useFeedback } from "../components/feedback/useFeedback";
 import ProductCard from "./product/ProductCard";
 import shoppingCart from "../assets/shopping-cart.svg";
-import { isProductVisibleOnStorefront } from "../utils/productStorage";
+import { isProductVisibleOnStorefront } from "../utils/storefrontCatalog";
 
 import { isProductFavorite, toggleProductFavorite } from "../utils/favorites";
 
@@ -16,9 +16,8 @@ import { getCustomerSession } from "../utils/customerAuth";
 import {
   getStock,
   isInStock,
-  subscribeToStock,
   validateStock,
-} from "../utils/stock";
+} from "../utils/storefrontStock";
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
   return (
@@ -53,15 +52,14 @@ function NewProducts() {
 
   const hasSizes = Boolean(mainProduct?.sizes?.length);
 
-  const [stockAvailable, setStockAvailable] = useState(() =>
+  const stockAvailable =
     mainProduct
       ? mainProduct.sizes?.length
         ? mainProduct.sizes.some(
             (size) => getStock(mainProduct.id, size.label) > 0,
           )
         : isInStock(mainProduct.id)
-      : false,
-  );
+      : false;
 
   // =====================================================
   // FAVORITE
@@ -85,29 +83,11 @@ function NewProducts() {
       window.removeEventListener("customerAuthUpdated", updateFavorite);
       window.removeEventListener("storage", updateFavorite);
     };
-  }, [mainProduct?.id]);
+  }, [mainProduct]);
 
   // =====================================================
   // STOCK
   // =====================================================
-
-  useEffect(() => {
-    if (!mainProduct) return;
-
-    function refreshStock() {
-      const available = mainProduct.sizes?.length
-        ? mainProduct.sizes.some(
-            (size) => getStock(mainProduct.id, size.label) > 0,
-          )
-        : isInStock(mainProduct.id);
-
-      setStockAvailable(available);
-    }
-
-    refreshStock();
-
-    return subscribeToStock(refreshStock);
-  }, [mainProduct?.id, mainProduct?.sizes]);
 
   if (!mainProduct) return null;
 
@@ -167,10 +147,10 @@ function NewProducts() {
       return;
     }
 
-    const success = addCartItem(mainProduct.id, undefined, 1);
+    const result = addCartItem(mainProduct.id, undefined, 1);
 
-    if (!success) {
-      toast("Không thể thêm sản phẩm vào giỏ hàng. Vui lòng thử lại.", "error");
+    if (!result.success) {
+      toast(result.message, result.reason === "stock" ? "warning" : "error");
       return;
     }
 
